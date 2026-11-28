@@ -389,3 +389,5 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
   acc .498 base, .489-.498 picked sets, .489-.514 random: no change (at chance). Picked sets raise the
   first-named bias (.60 -> .65/.67/.68; random .59-.64): in 7B these heads counteract the order bias rather
   than carry the target.
+## Head ablation 7B cartoon (8995698): acc .474 base, .477-.483 picked, .476-.483 random: no change. Picked
+  obj_lookers/both again raise first-named bias (.58 -> .63/.64; random .55-.61).

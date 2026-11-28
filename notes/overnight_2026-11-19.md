@@ -517,3 +517,21 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
    overrides the proximity tag between L20 and L22. The fine-tuned model now follows the hand over a drawn
    line in the wrong direction (.09 -> .92). Same code, re-targeted: Kang-style "fine-tuning strengthens
    the existing mechanism".
+
+## MORNING SUMMARY 2026-11-28 (8B unless noted; 7B agrees wherever run)
+1. Failure explained (Q3). The model answers with the object nearest the pointer's tip, not the pointed one:
+   far/near/touch/fingertip-next-to-the-foil = photo .58/.85/.97/.10, cartoon .60/.88/.98/.05, arrow
+   .71/1.0/1.0/.06 (7B: same pattern). Only the arrow shows a little direction use.
+2. Mechanism (Q1 revised). The "pointed at" name tag is a proximity tag: it tracks the answer in all four
+   placements (e.g. photo foil_side tag .15, answer .08) and moves with a drawn line (full .95, half .70,
+   wrong-way .14). The gesture becomes "the object at the end of the pointing mark".
+3. Fixes.
+   - Drawn ray from the fingertip (inference-time): photo .50 -> .93, cartoon .51 -> .96, arrow .63 -> .82
+     (ray alone .99 for "arrow"). Works by moving the mark's end, not by teaching direction.
+   - LoRA fine-tune (4000 far images, hands+cartoon, half the hands): photo .51 -> .98 (held-out hands .98),
+     cartoon .995, arrow (untrained) .63 -> .94; fingertip next to the foil .08 -> .42.
+   - The fine-tuned model writes the BASE model's tag onto the pointed object at L22 (.57 -> .98; at L20 it is
+     still proximity), and now follows the hand over a wrong-way drawn line (.09 -> .92).
+4. Dead ends (recorded): instruction prompt (+.02-.05), label-free tag amplification (+.02-.05), head
+   ablation/boost (no effect beyond random heads: no single-head bottleneck).
+Open: LoRA layer localisation (queued), 7B tag probe / ray sweep / fine-tune, reach at 2B/4B/32B.

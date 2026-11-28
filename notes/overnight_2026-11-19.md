@@ -394,3 +394,8 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
 ## Head ablation 7B arrow (8995699): base .569 | picked .563-.572 | random .568-.588: no effect (expected:
   7B had no clear reader heads). Ablation summary: no attention-head bottleneck in either model; the picked
   heads modulate the first-named bias, not the target.
+## Reach 8B photo (8995748; scenes 100-200, 8 hands): far .576 -> near .846 -> touch .965 (n=742);
+  foil_side .100 (n=1090; median LD -6.5) vs far on the same pairs .521.
+-> CONFIRMED at 8B with real hands: the model answers with the object nearest the fingertip, not the one
+   the hand points at. Built b3_tag_probe (is the name tag itself proximity-driven?); 2B smoke: tag on
+   foil_side .21 (L16) / .43 (L20), far .65, touch 1.0 -> the tag follows the fingertip too.

@@ -29,6 +29,8 @@
 #                                                        hands, scenes 300+), eval far/foil_side/near before and
 #                                                        after on scenes 100-160; FT_SAMPLES (4000), FT_TAG
 #                                                        (lora_r8); needs QSUB_EXTRA="-l gpu_memory=80G" for 8B
+#   MODE=tagprobe bash jobs/submit_gesture.sh [model ...] read the name tag on far/near/touch/foil-side images
+#                                                        (both name orders), TP_LAYERS (20,22,24), scenes 100-160
 #   MODE=boost  bash jobs/submit_gesture.sh [model ...]  as ablate with --factor ${BOOST:-3} (CUES default arrow,photo)
 #   MODE=ablate bash jobs/submit_gesture.sh [model ...]  zero the target-reading heads picked from
 #                                                        gesture_attn/${ABL_FROM:-arrow}.pt (+ random same-layer
@@ -101,6 +103,10 @@ for m in ${@:-qwen3vl-8b}; do
     done
   elif [ "$MODE" = ft ]; then
     sub ${t}_ft $m b4_finetune $COMMON --n_samples ${FT_SAMPLES:-4000} --tag ${FT_TAG:-lora_r8} ${FT_ARGS:-}
+  elif [ "$MODE" = tagprobe ]; then
+    for c in $(echo ${CUES:-photo,cartoon,arrow} | tr , ' '); do
+      sub ${t}_tp_$c $m b3_tag_probe $COMMON --cue $c --steer_dirs $OUT/$m/gesture_b2/name_tag_dirs.pt --layers ${TP_LAYERS:-20,22,24}
+    done
   elif [ "$MODE" = boost ]; then
     for c in $(echo ${CUES:-arrow,photo} | tr , ' '); do
       sub ${t}_bo_$c $m b3_head_ablate $COMMON --cue $c --scene_start 200 --scene_end ${ABL_END:-260} --attn_file $OUT/$m/gesture_attn/${ABL_FROM:-arrow}.pt --n_heads ${NHEADS:-10} --factor ${BOOST:-3}

@@ -435,3 +435,4 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
   overshoots. 8B amplification overall: <= +.02-.05 for every cue. Closed as a fix direction.
 ## Reach 7B photo (8995760): far .496 -> near .778 -> touch .927; foil_side .204 (far on same pairs .446).
   Same proximity reading as 8B, with smaller margins (touch median LD 3.4 vs 12.7).
+## Reach 7B cartoon (8995761): far .503 -> near .818 -> touch .923; foil_side .145 (far on same pairs .439).

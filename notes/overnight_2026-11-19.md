@@ -439,3 +439,6 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
 ## Reach 7B arrow (8995762): far .627 -> near .985 -> touch .997; foil_side .152.
   7B summary far/near/touch/foil_side: photo .50/.78/.93/.20, cartoon .50/.82/.92/.15, arrow .63/.99/1.0/.15.
   Both model families answer with the object nearest the tip, for every cue.
+## Prompts 7B photo (8995763; n=812): base .449 | instruction .469 | ray .785 | ray only .847; fingertip
+  nearest another object: base .389, ray .730, ray only .853. In 7B the hand pulls against the line (as the
+  arrow does in 8B).

@@ -7,10 +7,14 @@ next to the foil, pointing at the target). Each image is run with the names in b
 is summed over the two, which cancels the word-position offset on the projection:
     tag = [w.(x_T - x_F)]_(T first) + [w.(x_T - x_F)]_(T second)     > 0 = the tag favours the target
 tag accuracy below .5 on foil_side means the tag marks the object near the fingertip, not the pointed one.
+With --rays, three more placements on the far image: a dashed ray from the fingertip to the canvas edge
+(ray_full; runs through the target), stopped halfway to the target (ray_half), or full toward the foil
+(ray_wrong): does the tag move to whatever object the drawn line touches?
 The behaviour (LD summed over both orders) is reported alongside. Output:
 <out>/<model>/gesture_tagprobe/<cue>.json.
 """
 import json
+import math
 import os
 import random
 import sys
@@ -24,7 +28,11 @@ from tqdm import tqdm
 from deixis import gesture as G
 from deixis.common import base_parser, load_vlm, out_dir, save_json
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from b3_ray_sweep import dashed  # noqa: E402
+
 CONDS = ("far", "near", "touch", "foil_side")
+RAY_CONDS = ("ray_full", "ray_half", "ray_wrong")
 
 
 def main():
@@ -39,12 +47,14 @@ def main():
     p.add_argument("--steer_dirs", required=True)
     p.add_argument("--layers", default="20,22,24")
     p.add_argument("--save_every", type=int, default=10)
+    p.add_argument("--rays", action="store_true", help="also the drawn-ray placements")
     args = p.parse_args()
+    conds = CONDS + (RAY_CONDS if args.rays else ())
 
     vlm = load_vlm(args)
     vlm.answer_aliases = {}
     od = out_dir(args, "gesture_tagprobe")
-    path = os.path.join(od, f"{args.cue}.json")
+    path = os.path.join(od, f"{args.cue}{'_rays' if args.rays else ''}.json")
     with open(os.path.join(args.hand_dir, "hands.json")) as f:
         hands = [h for h in sorted(json.load(f)) if h not in set(args.exclude_hands.split(","))]
     names = G.pool(args.kang_obj_dir)
@@ -73,12 +83,25 @@ def main():
                 side = G.foil_side_pose(far, t, f, args.kang_obj_dir, args.hand_dir)
                 r = {"scene": si, "origin": origin, "target": T, "foil": F, "hand": far.hand,
                      "in_all": in_all, "has_side": side is not None}
-                for cond in CONDS:
+                tc, fc = G.cell_center(far.objects[t][1]), G.cell_center(far.objects[f][1])
+                tip = G.geometry(far, origin, t)["tip"]
+                u = ((tc[0] - tip[0]) / math.dist(tip, tc), (tc[1] - tip[1]) / math.dist(tip, tc))
+                uf = ((fc[0] - tip[0]) / math.dist(tip, fc), (fc[1] - tip[1]) / math.dist(tip, fc))
+                for cond in conds:
                     if (cond in ("near", "touch") and not in_all) or (cond == "foil_side" and side is None):
                         continue
-                    img = G.render(far, origin, t, args.cue, args.kang_obj_dir, args.hand_dir,
-                                   reach=cond if cond in ("far", "near", "touch") else None,
-                                   pose=side if cond == "foil_side" else None)
+                    if cond in RAY_CONDS:
+                        img = G.render(far, origin, t, args.cue, args.kang_obj_dir, args.hand_dir)
+                        if cond == "ray_full":
+                            img = dashed(img, tip, u, 1.5 * G.CANVAS)
+                        elif cond == "ray_half":
+                            img = dashed(img, tip, u, 0.5 * max(0.0, math.dist(tip, tc) - G.OBJ_PX / 2))
+                        else:
+                            img = dashed(img, tip, uf, 1.5 * G.CANVAS)
+                    else:
+                        img = G.render(far, origin, t, args.cue, args.kang_obj_dir, args.hand_dir,
+                                       reach=cond if cond in ("far", "near", "touch") else None,
+                                       pose=side if cond == "foil_side" else None)
                     tag = {L: 0.0 for L in layers}
                     ld = 0.0
                     for a, b in ((T, F), (F, T)):
@@ -96,7 +119,7 @@ def main():
         if args.save_every and (n_sc + 1) % args.save_every == 0:
             save_json({"rows": rows}, path)
     summ = {}
-    for cond in CONDS:
+    for cond in conds:
         sub = [r for r in rows if f"ld_{cond}" in r]
         if not sub:
             continue

@@ -377,3 +377,11 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
   random .537-.563 (drops -.10 to .18). Same as photo: no effect beyond random. obj_lookers lower
   pick-first-named in both hand cues (photo .64 -> .56, cartoon .62 -> .57): those heads feed part of the
   first-named bias.
+## Head ablation 8B arrow (8995696; n=851): NEGATIVE
+  base .656 (LD 5.9) | name_readers .642 (LD drop 1.15) | obj_lookers .669 (drop -.38) | both .671 (-.40) |
+  random sets .643-.663 (drops .37-1.03).
+-> Zeroing the 10-18 heads whose attention picks out the target does not hurt the arrow answer beyond random
+   heads (name_readers marginally more LD drop). The attention preference is a correlate, not a bottleneck:
+   the target information reaches the answer redundantly (many heads / the residual stream, consistent with
+   the name-tag steering and the token map). Not pursued further tonight (larger sets / path patching would
+   be the next step if needed).

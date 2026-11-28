@@ -565,3 +565,20 @@ Open: LoRA layer localisation (queued), 7B tag probe / ray sweep / fine-tune, re
   far .443 / .576 / .554 / .553 (2.7); near .822 / .687 / .840 / .865 (33.7); touch .938 / .779 / .950 / .927
   (51.3); foil_side .142 / .369 / .191 / .196 (-33.9). Same proximity tag as 7B photo and 8B. At far the tag is
   ~.11 above behaviour but with a near-zero margin (mean 2.7 vs 34-51 near/touch): a weak residue of direction.
+## LoRA by position 8B photo (8998362; lora_r8 adapters applied only at image-token or only at text positions)
+  set               far acc / med LD    foil_side acc
+  none              .533 / 0.9          .084
+  all               .985 / 30.5         .422
+  all@image         .861 / 15.0         .101
+  all@text          .891 / 17.6         .198
+  upto_21@image     .854                .101
+  upto_21@text      .894                .177
+  win_12-17@image   .726                .084
+  win_12-17@text    .697                .046
+  (win_12-17 both .920 / .148; upto_21 both .985 / .409)
+-> The far fix runs on two partly redundant routes: re-encoding the image tokens (.86) and changing how the
+   text positions read them (.89); together .985. In L12-17 the two halves are each ~.70 and need each other.
+   The foil_side gain (.08 -> .42) needs both at once (image .10, text .20): overriding the fingertip-proximity
+   tag takes a changed image representation AND a changed reader. So the fix is not "just a new readout": part
+   of it is in the image tokens (direction information written there), consistent with the drawn-ray result
+   (the base model reads the image end-point; the FT model changes what the image tokens say).

@@ -422,3 +422,10 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
    ray_only images are identical across cues (cue erased, same tip and line); only the question word differs:
    "arrow" .99 vs "hand" .87-.88 -> with "arrow" in the question the dashed line itself is read as the arrow.
    8B prompts summary (order-balanced): base .50/.51/.63, ray .93/.96/.82, ray only .88/.87/.99 (photo/cartoon/arrow).
+## Amplify 8B photo/cartoon (8995755-56; n=812): WEAK / NEGATIVE
+  Raw readout/amp = mostly a first-named push (readout pick-first .90-1.0; amp raises pick-first to .7-.85,
+  acc <= base). Centred (label-free) readout .536 photo / .555 cartoon at L22 (base .511/.503); best centred
+  amplification +.02/+.03 (photo ampc_L22_a10 .528, cartoon ampc_L22_a30 .537). Random directions flat.
+-> Read per image and without labels, the tag carries little: ~.54-.56, well below the .69 of the
+   validation (which compares the same object as target vs foil within a scene/origin, i.e. uses other
+   images). Making it louder does not fix far pointing; the drawn ray (+.42) dwarfs it.

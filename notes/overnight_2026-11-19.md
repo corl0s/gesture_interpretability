@@ -407,3 +407,8 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
    arrow: far, tip nearest another object, arrow .58 vs photo .45 / cartoon .48 (proximity alone predicts
    < .5 there). Summary 8B, acc far / near / touch / foil_side:
      photo .58/.85/.97/.10   cartoon .60/.88/.98/.05   arrow .71/1.00/1.00/.06
+## Prompts 8B photo (8995751; n=812, both name orders): POSITIVE
+  order-balanced acc: base .505 | instruction .536 | drawn dashed ray from the fingertip .929 (avg of orders
+  .935) | ray with the hand erased .876. When the fingertip is nearest another object: base .441, ray .909.
+-> The model follows an explicit line; it does not extend the finger. Open question: is that line tracing
+   or contact (the line runs through the target)? -> ray-length sweep.

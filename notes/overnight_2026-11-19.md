@@ -450,3 +450,14 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
   .642-.664: no gain. With the ablation: these heads are not a bottleneck in either direction.
 ## Boost x3 8B photo (8995767; n=863): .529-.540 vs base .539, random .523-.553: nothing; first-named bias
   up (.62 -> .65-.70). Head boost closed.
+## Tag probe 8B photo (8996180; tag summed over both name orders): KEY MECHANISM RESULT
+  cond (n)          behaviour   tag acc L20 / L22 / L24
+  far (812)         .525        .530 / .569 / .552
+  near (438)        .879        .840 / .833 / .829
+  touch (438)       .977        .982 / .970 / .970
+  foil_side (664)   .080        .196 / .154 / .197   (tag mean strongly negative: -80 at L22)
+-> The "pointed at" name tag IS a fingertip-proximity tag: it marks the object next to the fingertip, and
+   it tracks the answer across all four placements. The model does not compute the ray and then fail to
+   read it out; the code itself is "nearest the tip". Slightly more target info in the tag than in the
+   answer at far (L22 .57 vs .53), same size as the amplification gain.
+   Revised Q1: the gesture becomes a tag on the name of the object nearest the pointer's tip.

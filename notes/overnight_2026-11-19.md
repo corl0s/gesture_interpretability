@@ -373,3 +373,7 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
   base .541 | name_readers .522 (LD drop .26) | obj_lookers .544 | both .529 | random same-layer sets .532-.551
   (LD drop -.04 to .21). -> No effect on the real hand beyond random heads (as expected: no head reads the
   target for photo). Arrow ablation pending.
+## Head ablation 8B cartoon (8995695): base .546 | name_readers .528 (LD drop .21) | obj_lookers .541 |
+  random .537-.563 (drops -.10 to .18). Same as photo: no effect beyond random. obj_lookers lower
+  pick-first-named in both hand cues (photo .64 -> .56, cartoon .62 -> .57): those heads feed part of the
+  first-named bias.

@@ -503,3 +503,17 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
 ## Tag probe --rays 8B arrow (8997011): behaviour / tag L22: ray_full .818 / .835, ray_half .720 / .702,
   ray_wrong .366 / .400 (tag mean -109 vs -550 on foil_side: arrowhead and wrong line roughly cancel).
   The tag tracks the answer under the drawn line for the arrow too.
+## Tag probe on the FINE-TUNED 8B, base tag direction (8997336; photo): FT REPAIRS THE SAME TAG
+  cond          behaviour   tag L20 / L22 / L24      (base model: behaviour, tag L22)
+  far           .983        .725 / .980 / .968       (.525, .569)
+  near          .993        .964 / .975 / .993       (.879, .833)
+  touch         .980        .991 / .961 / .980       (.977, .970)
+  foil_side     .429        .027 / .449 / .285       (.080, .154)
+  ray_full      .974        .837 / .974 / .975       (.935, .948)
+  ray_half      .963        .716 / .961 / .936       (.697, .701)
+  ray_wrong     .922        .499 / .913 / .856       (.095, .136)
+-> After fine-tuning, the base model's own tag direction marks the POINTED object at L22 (.57 -> .98) and
+   tracks the answer in every condition. At L20 the tag is still mostly proximity (foil_side .03): the fix
+   overrides the proximity tag between L20 and L22. The fine-tuned model now follows the hand over a drawn
+   line in the wrong direction (.09 -> .92). Same code, re-targeted: Kang-style "fine-tuning strengthens
+   the existing mechanism".

@@ -7,6 +7,8 @@ the image. Sets:
   obj_lookers   top --n_heads heads for at1/at2/last attending the target's picture > the foil's
   both          union
   rand_<set>_<i> controls: the same number of heads per layer, drawn at random from the other heads (--n_rand)
+--factor f multiplies the heads' outputs by f instead (0 = ablation, the default; f > 1 boosts them: can
+louder target-reading heads fix the answer?); the output is then <cue>_x<f>.json.
 Reports acc, order-balanced acc, acc when tip-nearest != target, pick-first-named and median LD per condition.
 Output: <out>/<model>/gesture_ablate/<cue>.json.
 """
@@ -53,6 +55,7 @@ def main():
     p.add_argument("--attn_file", required=True, help="b3_attention output used to pick the heads")
     p.add_argument("--n_heads", type=int, default=10)
     p.add_argument("--n_rand", type=int, default=3)
+    p.add_argument("--factor", type=float, default=0.0, help="0 = zero the heads; >1 = boost them")
     p.add_argument("--save_every", type=int, default=20)
     args = p.parse_args()
 
@@ -85,13 +88,13 @@ def main():
             x = a[0].clone()
             dh = x.shape[-1] // n_heads_cfg
             for h in hs:
-                x[0, cur["pos"], h * dh:(h + 1) * dh] = 0
+                x[0, cur["pos"], h * dh:(h + 1) * dh] *= args.factor
             return (x,) + tuple(a[1:])
         return pre
 
     handles = [lm.layers[L].self_attn.o_proj.register_forward_pre_hook(make(L)) for L in range(vlm.n_layers)]
     od = out_dir(args, "gesture_ablate")
-    path = os.path.join(od, f"{args.cue}.json")
+    path = os.path.join(od, f"{args.cue}.json" if args.factor == 0 else f"{args.cue}_x{args.factor:g}.json")
     with open(os.path.join(args.hand_dir, "hands.json")) as f:
         hands = [h for h in sorted(json.load(f)) if h not in set(args.exclude_hands.split(","))]
     names = G.pool(args.kang_obj_dir)
@@ -103,7 +106,7 @@ def main():
 
     cw = G.CUE_WORD[args.cue]
     rows = []
-    meta = {"cue": args.cue, "model": vlm.model_id, "attn_file": args.attn_file,
+    meta = {"cue": args.cue, "model": vlm.model_id, "attn_file": args.attn_file, "factor": args.factor,
             "sets": {k: [list(x) for x in v] for k, v in sets.items()}}
     for n_sc, si in enumerate(tqdm(range(args.scene_start, args.scene_end), desc=f"ablate {args.cue}")):
         sc = G.make_scene(si, names, hands, args.kang_obj_dir, args.hand_dir, k=args.k, seed=args.seed)

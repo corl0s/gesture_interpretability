@@ -19,6 +19,13 @@
 #   MODE=attn  bash jobs/submit_gesture.sh [model ...]   attention mass per layer/head from the " at" tokens,
 #                                                        names and last token to names/objects/cue, scenes
 #                                                        100-${ATTN_END:-160}; analysis b3_attn_analyse.py
+#   MODE=reach  bash jobs/submit_gesture.sh [model ...]  far / near / touch fingertip + foil-side proximity
+#                                                        control, one job per cue, scenes 100-${REACH_END:-200}
+#   MODE=amplify bash jobs/submit_gesture.sh [model ...] amplify the model's own name tag (label-free) at
+#                                                        AMP_LAYERS (20,22), alphas 3,10,30; one job per cue,
+#                                                        plus photo with the arrow's direction
+#   MODE=prompts bash jobs/submit_gesture.sh [model ...] instruction / drawn ray / ray only, both name orders
+#   MODE=boost  bash jobs/submit_gesture.sh [model ...]  as ablate with --factor ${BOOST:-3} (CUES default arrow,photo)
 #   MODE=ablate bash jobs/submit_gesture.sh [model ...]  zero the target-reading heads picked from
 #                                                        gesture_attn/${ABL_FROM:-arrow}.pt (+ random same-layer
 #                                                        heads), scenes 200-260, NHEADS (10) per set
@@ -74,6 +81,24 @@ for m in ${@:-qwen3vl-8b}; do
       sub ${t}_at_$c $m b3_attention $COMMON --cue $c --scene_start 100 --scene_end ${ATTN_END:-160}
     done
     echo "analysis: python experiments/b3_attn_analyse.py --attn_dir $OUT/$m/gesture_attn"
+  elif [ "$MODE" = reach ]; then
+    for c in $(echo ${CUES:-photo,cartoon,arrow} | tr , ' '); do
+      sub ${t}_re_$c $m b3_reach $COMMON --cues $c --scene_start 100 --scene_end ${REACH_END:-200}
+    done
+  elif [ "$MODE" = amplify ]; then
+    D=$OUT/$m/gesture_b2/name_tag_dirs.pt
+    for c in $(echo ${CUES:-photo,cartoon,arrow} | tr , ' '); do
+      sub ${t}_am_$c $m b3_amplify $COMMON --cue $c --steer_dirs $D --layers ${AMP_LAYERS:-20,22}
+    done
+    sub ${t}_am_photoA $m b3_amplify $COMMON --cue photo --dirs_cue arrow --steer_dirs $D --layers ${AMP_LAYERS:-20,22}
+  elif [ "$MODE" = prompts ]; then
+    for c in $(echo ${CUES:-photo,cartoon,arrow} | tr , ' '); do
+      sub ${t}_pr_$c $m b3_prompts $COMMON --cue $c
+    done
+  elif [ "$MODE" = boost ]; then
+    for c in $(echo ${CUES:-arrow,photo} | tr , ' '); do
+      sub ${t}_bo_$c $m b3_head_ablate $COMMON --cue $c --scene_start 200 --scene_end ${ABL_END:-260} --attn_file $OUT/$m/gesture_attn/${ABL_FROM:-arrow}.pt --n_heads ${NHEADS:-10} --factor ${BOOST:-3}
+    done
   elif [ "$MODE" = ablate ]; then
     for c in $(echo ${CUES:-photo,cartoon,arrow} | tr , ' '); do
       sub ${t}_ab_$c $m b3_head_ablate $COMMON --cue $c --scene_start 200 --scene_end ${ABL_END:-260} --attn_file $OUT/$m/gesture_attn/${ABL_FROM:-arrow}.pt --n_heads ${NHEADS:-10}

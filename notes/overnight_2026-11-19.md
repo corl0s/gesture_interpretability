@@ -476,3 +476,6 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
 -> Mostly the same proximity rule with the line's end as the new "tip" (a line toward the foil sends the
    answer to the foil: .11). A small direction component: when the line's end is nearer another object,
    accuracy still rises with length (.52 -> .63).
+## Ray sweep 8B arrow (8996256): none .632 | 25% .689 | 50% .721 | 75% .763 | edge .821 | full .821 |
+  toward the foil .370. End nearest target .84-.91 vs other .54-.59. Same end-proximity rule; the arrow's
+  own tip competes with the line (wrong only falls to .37; photo .11).

@@ -443,3 +443,8 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
   nearest another object: base .389, ray .730, ray only .853. In 7B the hand pulls against the line (as the
   arrow does in 8B).
 ## Prompts 7B cartoon (8995764): base .450 | instruction .460 | ray .765 | ray only .847.
+## Prompts 7B arrow (8995765): base .534 | instruction .527 | arrow + ray .655 | ray only .954 (the arrow
+  competes with the line even more than in 8B).
+  7B prompts summary (order-balanced): base .45/.45/.53, ray .79/.76/.66, ray only .85/.85/.95.
+## Boost x3 8B arrow (8995766; n=863): name_readers .665, obj_lookers .651, both .662 vs base .655 and random
+  .642-.664: no gain. With the ablation: these heads are not a bottleneck in either direction.

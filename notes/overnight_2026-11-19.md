@@ -412,3 +412,6 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
   .935) | ray with the hand erased .876. When the fingertip is nearest another object: base .441, ray .909.
 -> The model follows an explicit line; it does not extend the finger. Open question: is that line tracing
    or contact (the line runs through the target)? -> ray-length sweep.
+## Prompts 8B cartoon (8995752; n=812): base .513 | instruction .527 | ray .959 | ray only .874; fingertip
+  nearest another object: base .447, ray .950. Hand + ray beats ray alone mostly when the target is named
+  second (the hand helps against the first-named bias once the line is there).

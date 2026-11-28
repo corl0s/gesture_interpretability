@@ -479,3 +479,16 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
 ## Ray sweep 8B arrow (8996256): none .632 | 25% .689 | 50% .721 | 75% .763 | edge .821 | full .821 |
   toward the foil .370. End nearest target .84-.91 vs other .54-.59. Same end-proximity rule; the arrow's
   own tip competes with the line (wrong only falls to .37; photo .11).
+## Fine-tune 8B (8995830; LoRA r8 on q/k/v/o, 7.67M params; 4000 samples of far photo+cartoon, 4 hands,
+  scenes 300+; eval scenes 100-160): POSITIVE
+  train acc: chance until ~step 600, .87 by 1000, ~.97 from 1400.
+                          before -> after (order-balanced)
+  photo far               .511 -> .984   (seen hands .503 -> .988, held-out hands .517 -> .981)
+  cartoon far             .507 -> .995
+  arrow far (not trained) .635 -> .939
+  near                    .83/.86/.99 -> .99/1.0/1.0
+  foil_side               photo .084 -> .425 (held-out hands .388), cartoon .052 -> .308, arrow .047 -> .217
+-> A small LoRA teaches far pointing: it transfers to unseen hands and to the untrained arrow, and keeps near
+   at ~1.0 (so it is not an anti-proximity shortcut). On foil_side (never trained) proximity still mostly
+   wins, though less (.08 -> .42): direction learned, the proximity prior not removed.
+   Next: tag probe with the LoRA loaded (does the same name tag now mark the pointed object?).

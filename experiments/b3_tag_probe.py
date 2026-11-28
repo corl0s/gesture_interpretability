@@ -10,6 +10,8 @@ tag accuracy below .5 on foil_side means the tag marks the object near the finge
 With --rays, three more placements on the far image: a dashed ray from the fingertip to the canvas edge
 (ray_full; runs through the target), stopped halfway to the target (ray_half), or full toward the foil
 (ray_wrong): does the tag move to whatever object the drawn line touches?
+With --lora <lora.pt> (from b4_finetune) the fine-tuned model is probed with the BASE model's tag direction:
+does fine-tuning make the same tag mark the pointed object?
 The behaviour (LD summed over both orders) is reported alongside. Output:
 <out>/<model>/gesture_tagprobe/<cue>.json.
 """
@@ -30,6 +32,7 @@ from deixis.common import base_parser, load_vlm, out_dir, save_json
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from b3_ray_sweep import dashed  # noqa: E402
+from b4_finetune import add_lora  # noqa: E402
 
 CONDS = ("far", "near", "touch", "foil_side")
 RAY_CONDS = ("ray_full", "ray_half", "ray_wrong")
@@ -48,13 +51,22 @@ def main():
     p.add_argument("--layers", default="20,22,24")
     p.add_argument("--save_every", type=int, default=10)
     p.add_argument("--rays", action="store_true", help="also the drawn-ray placements")
+    p.add_argument("--lora", default="", help="lora.pt from b4_finetune: probe the fine-tuned model")
     args = p.parse_args()
     conds = CONDS + (RAY_CONDS if args.rays else ())
 
     vlm = load_vlm(args)
     vlm.answer_aliases = {}
     od = out_dir(args, "gesture_tagprobe")
-    path = os.path.join(od, f"{args.cue}{'_rays' if args.rays else ''}.json")
+    path = os.path.join(od, f"{args.cue}{'_rays' if args.rays else ''}{'_ft' if args.lora else ''}.json")
+    if args.lora:
+        ls = torch.load(args.lora, weights_only=False)
+        mods = add_lora(vlm.model.model.language_model, ls["rank"], ls["alpha"])
+        assert len(mods) == len(ls["A"]), (len(mods), len(ls["A"]))
+        for m, A, B in zip(mods, ls["A"], ls["B"]):
+            m.A.data.copy_(A.to(m.A.device))
+            m.B.data.copy_(B.to(m.B.device))
+        print(f"loaded LoRA {args.lora}: {len(mods)} modules")
     with open(os.path.join(args.hand_dir, "hands.json")) as f:
         hands = [h for h in sorted(json.load(f)) if h not in set(args.exclude_hands.split(","))]
     names = G.pool(args.kang_obj_dir)

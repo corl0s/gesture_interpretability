@@ -107,7 +107,7 @@ for m in ${@:-qwen3vl-8b}; do
     sub ${t}_ft $m b4_finetune $COMMON --n_samples ${FT_SAMPLES:-4000} --tag ${FT_TAG:-lora_r8} ${FT_ARGS:-}
   elif [ "$MODE" = tagprobe ]; then
     for c in $(echo ${CUES:-photo,cartoon,arrow} | tr , ' '); do
-      sub ${t}_tp${TP_ARGS:+R}_$c $m b3_tag_probe $COMMON --cue $c --steer_dirs $OUT/$m/gesture_b2/name_tag_dirs.pt --layers ${TP_LAYERS:-20,22,24} ${TP_ARGS:-}
+      sub ${t}_tp${TP_ARGS:+${TP_NAME:-R}}_$c $m b3_tag_probe $COMMON --cue $c --steer_dirs $OUT/$m/gesture_b2/name_tag_dirs.pt --layers ${TP_LAYERS:-20,22,24} ${TP_ARGS:-}
     done
   elif [ "$MODE" = raysweep ]; then
     for c in $(echo ${CUES:-photo,cartoon,arrow} | tr , ' '); do

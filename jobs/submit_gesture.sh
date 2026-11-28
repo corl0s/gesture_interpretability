@@ -34,7 +34,9 @@
 #   MODE=raysweep bash jobs/submit_gesture.sh [model ...] dashed ray from the fingertip stopped at 25/50/75/100%
 #                                                        of the way, full, or toward the foil; scenes 100-160
 #   MODE=loralayers bash jobs/submit_gesture.sh [model ...] fine-tune adapters enabled per layer window / cumulative
-#                                                        (far and foil_side, CUES default photo, scenes 100-120)
+#                                                        (far and foil_side, CUES default photo, scenes 100-120);
+#                                                        LL_ARGS (e.g. --pos_sets all,win_12-17), LL_NAME job suffix
+#                                                        (ft: FT_NAME job suffix, so two ft jobs do not share an env file)
 #   MODE=boost  bash jobs/submit_gesture.sh [model ...]  as ablate with --factor ${BOOST:-3} (CUES default arrow,photo)
 #   MODE=ablate bash jobs/submit_gesture.sh [model ...]  zero the target-reading heads picked from
 #                                                        gesture_attn/${ABL_FROM:-arrow}.pt (+ random same-layer
@@ -106,7 +108,7 @@ for m in ${@:-qwen3vl-8b}; do
       sub ${t}_pr_$c $m b3_prompts $COMMON --cue $c
     done
   elif [ "$MODE" = ft ]; then
-    sub ${t}_ft $m b4_finetune $COMMON --n_samples ${FT_SAMPLES:-4000} --tag ${FT_TAG:-lora_r8} ${FT_ARGS:-}
+    sub ${t}_ft${FT_NAME:+_$FT_NAME} $m b4_finetune $COMMON --n_samples ${FT_SAMPLES:-4000} --tag ${FT_TAG:-lora_r8} ${FT_ARGS:-}
   elif [ "$MODE" = tagprobe ]; then
     for c in $(echo ${CUES:-photo,cartoon,arrow} | tr , ' '); do
       sub ${t}_tp${TP_ARGS:+${TP_NAME:-R}}_$c $m b3_tag_probe $COMMON --cue $c --steer_dirs $OUT/$m/gesture_b2/name_tag_dirs.pt --layers ${TP_LAYERS:-20,22,24} ${TP_ARGS:-}
@@ -117,7 +119,7 @@ for m in ${@:-qwen3vl-8b}; do
     done
   elif [ "$MODE" = loralayers ]; then
     for c in $(echo ${CUES:-photo} | tr , ' '); do
-      sub ${t}_ll_$c $m b4_lora_layers $COMMON --cue $c --lora $OUT/$m/gesture_ft/${FT_TAG:-lora_r8}/lora.pt --tag ${FT_TAG:-lora_r8}
+      sub ${t}_ll${LL_NAME:-}_$c $m b4_lora_layers $COMMON --cue $c --lora $OUT/$m/gesture_ft/${FT_TAG:-lora_r8}/lora.pt --tag ${FT_TAG:-lora_r8} ${LL_ARGS:-}
     done
   elif [ "$MODE" = boost ]; then
     for c in $(echo ${CUES:-arrow,photo} | tr , ' '); do

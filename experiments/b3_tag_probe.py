@@ -61,7 +61,7 @@ def main():
     path = os.path.join(od, f"{args.cue}{'_rays' if args.rays else ''}{'_ft' if args.lora else ''}.json")
     if args.lora:
         ls = torch.load(args.lora, weights_only=False)
-        mods = add_lora(vlm.model.model.language_model, ls["rank"], ls["alpha"])
+        mods = add_lora(vlm.model.model.language_model, ls["rank"], ls["alpha"], layers=ls.get("layers"))
         assert len(mods) == len(ls["A"]), (len(mods), len(ls["A"]))
         for m, A, B in zip(mods, ls["A"], ls["B"]):
             m.A.data.copy_(A.to(m.A.device))

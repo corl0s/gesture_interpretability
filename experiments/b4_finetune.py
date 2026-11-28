@@ -11,6 +11,9 @@ Evaluation before and after, scenes --eval_start..--eval_end, every cue:
              follows the direction, not the object nearest the finger
   near       fingertip close to the target (should stay high)
 reported overall and split by seen / held-out hands. Saves lora.pt (adapter weights) for later analysis.
+--train_conds far,near,foil_side mixes in placements where the fingertip is NOT nearest the target (direction
+training); --eval_conds adds touch and foil_side_wide (fingertip 170 px from the foil, unseen distance);
+--lora_layers 12-17 puts adapters only in those layers (localisation by training).
 Output: <out>/<model>/gesture_ft/<tag>/{eval.json, lora.pt, train_log.json}.
 """
 import json
@@ -39,19 +42,42 @@ class LoRALinear(nn.Module):
         self.B = nn.Parameter(torch.zeros(base.out_features, r, device=base.weight.device))
         self.scale = alpha / r
         self.enabled = True
+        self.mask = None  # optional float [seq]: the update is applied only where mask = 1
+        self.layer = -1
 
     def forward(self, x):
         y = self.base(x)
         if not self.enabled:
             return y
-        return y + ((x.float() @ self.A.t()) @ self.B.t() * self.scale).to(y.dtype)
+        d = (x.float() @ self.A.t()) @ self.B.t() * self.scale
+        if self.mask is not None:
+            d = d * self.mask.to(d.device)[:, None]
+        return y + d.to(y.dtype)
 
 
-def add_lora(lm, r, alpha, names=("q_proj", "k_proj", "v_proj", "o_proj")):
+def parse_layers(s, n):
+    """'' -> all n layers; '12-17' or '0,2,4' or '0-5,12-17' -> sorted list."""
+    if not s:
+        return list(range(n))
+    out = set()
+    for part in s.split(","):
+        if "-" in part:
+            a, b = part.split("-")
+            out.update(range(int(a), int(b) + 1))
+        elif part:
+            out.add(int(part))
+    return sorted(out)
+
+
+def add_lora(lm, r, alpha, names=("q_proj", "k_proj", "v_proj", "o_proj"), layers=None):
     mods = []
-    for layer in lm.layers:
+    keep = set(range(len(lm.layers))) if layers is None else set(layers)
+    for L, layer in enumerate(lm.layers):
+        if L not in keep:
+            continue
         for n in names:
             m = LoRALinear(getattr(layer.self_attn, n), r, alpha)
+            m.layer = L
             setattr(layer.self_attn, n, m)
             mods.append(m)
     return mods
@@ -87,7 +113,15 @@ def main():
     p.add_argument("--accum", type=int, default=8)
     p.add_argument("--tag", default="lora_r8")
     p.add_argument("--skip_eval_before", action="store_true")
+    p.add_argument("--train_conds", default="far",
+                   help="placements sampled uniformly in training: far, near, foil_side (fingertip next to the "
+                        "foil, pointing at the target: breaks the 'nearest the fingertip' shortcut)")
+    p.add_argument("--eval_conds", default="far,foil_side,near",
+                   help="also touch, foil_side_wide (fingertip 170 px from the foil; training uses 110)")
+    p.add_argument("--lora_layers", default="", help="adapters only in these layers, e.g. 12-17 (default all)")
     args = p.parse_args()
+    eval_conds = [c for c in args.eval_conds.split(",") if c]
+    train_conds = [c for c in args.train_conds.split(",") if c]
 
     vlm = load_vlm(args)
     vlm.answer_aliases = {}
@@ -106,9 +140,12 @@ def main():
     lm = vlm.model.model.language_model
     for prm in vlm.model.parameters():
         prm.requires_grad_(False)
-    loras = add_lora(lm, args.rank, args.alpha)
+    lora_layers = parse_layers(args.lora_layers, len(lm.layers))
+    loras = add_lora(lm, args.rank, args.alpha, layers=lora_layers)
     params = [q for m in loras for q in (m.A, m.B)]
-    print(f"LoRA: {len(loras)} modules, {sum(q.numel() for q in params) / 1e6:.2f}M params; train hands {sorted(train_hands)}")
+    print(f"LoRA: {len(loras)} modules in layers {lora_layers[0]}-{lora_layers[-1]} ({len(lora_layers)}), "
+          f"{sum(q.numel() for q in params) / 1e6:.2f}M params; train hands {sorted(train_hands)}; "
+          f"train conds {train_conds}; eval conds {eval_conds}")
 
     def set_lora(on):
         for m in loras:
@@ -123,6 +160,8 @@ def main():
                 sc = G.make_scene(si, names, hands, args.kang_obj_dir, args.hand_dir, k=args.k, seed=args.seed)
                 near_sc = G.make_scene(si, names, hands, args.kang_obj_dir, args.hand_dir, k=args.k, seed=args.seed,
                                        reaches=("far", "near"))
+                touch_sc = G.make_scene(si, names, hands, args.kang_obj_dir, args.hand_dir, k=args.k, seed=args.seed,
+                                        reaches=("far", "touch")) if "touch" in eval_conds else None
                 rng = random.Random(f"{args.seed}-q-{si}")
                 for origin, targets in sc.valid.items():
                     for t in targets:
@@ -130,19 +169,23 @@ def main():
                         swap = rng.random() < 0.5
                         T, F = sc.objects[t][0], sc.objects[f][0]
                         first, second = (F, T) if swap else (T, F)
-                        side = G.foil_side_pose(sc, t, f, args.kang_obj_dir, args.hand_dir)
-                        has_near = t in near_sc.valid.get(origin, [])
+                        poses = {"foil_side": G.foil_side_pose(sc, t, f, args.kang_obj_dir, args.hand_dir)}
+                        if "foil_side_wide" in eval_conds:
+                            poses["foil_side_wide"] = G.foil_side_pose(sc, t, f, args.kang_obj_dir, args.hand_dir,
+                                                                       gap=170.0)
+                        ok = {"near": t in near_sc.valid.get(origin, []),
+                              "touch": touch_sc is not None and t in touch_sc.valid.get(origin, [])}
                         for cue in ("photo", "cartoon", "arrow"):
                             cw = G.CUE_WORD[cue]
                             r = {"scene": si, "origin": origin, "cue": cue, "target_first": not swap,
                                  "hand": sc.hand, "seen_hand": sc.hand in train_hands}
-                            for cond in ("far", "foil_side", "near"):
-                                if (cond == "foil_side" and side is None) or (cond == "near" and not has_near):
+                            for cond in eval_conds:
+                                if (cond in poses and poses[cond] is None) or (cond in ok and not ok[cond]):
                                     r[cond] = None
                                     continue
                                 img = G.render(sc, origin, t, cue, args.kang_obj_dir, args.hand_dir,
-                                               reach="near" if cond == "near" else None,
-                                               pose=side if cond == "foil_side" else None)
+                                               reach=cond if cond in ("near", "touch") else None,
+                                               pose=poses.get(cond))
                                 enc = vlm.encode(img, G.QUERY.format(cue=cw, first=first, second=second),
                                                  prefix=G.PREFIX.format(cue=cw))
                                 lp = torch.log_softmax(vlm.forward(enc).float(), -1)
@@ -150,7 +193,7 @@ def main():
                             rows.append(r)
         out = {}
         for cue in ("photo", "cartoon", "arrow"):
-            for cond in ("far", "foil_side", "near"):
+            for cond in eval_conds:
                 rc = [r for r in rows if r["cue"] == cue]
                 out[f"{cue}/{cond}"] = summary(rc, cond)
                 if cue == "photo":
@@ -184,15 +227,23 @@ def main():
             si_next += 1
             if sc.hand not in train_hands:
                 continue
-            pool = [(sc, o, t) for o, ts in sc.valid.items() for t in ts]
+            nsc = (G.make_scene(si_next - 1, names, hands, args.kang_obj_dir, args.hand_dir, k=args.k,
+                                seed=args.seed, reaches=("far", "near")) if "near" in train_conds else None)
+            pool = [(sc, o, t, nsc is not None and t in nsc.valid.get(o, [])) for o, ts in sc.valid.items() for t in ts]
             rr.shuffle(pool)
-        sc, origin, t = pool.pop()
+        sc, origin, t, near_ok = pool.pop()
         f = G.foil_index(sc, t, origin, rr, ok_pair)
         T, F = sc.objects[t][0], sc.objects[f][0]
         first, second = (T, F) if rr.random() < 0.5 else (F, T)
         cue = rr.choice(tcues)
         cw = G.CUE_WORD[cue]
-        enc = vlm.encode(G.render(sc, origin, t, cue, args.kang_obj_dir, args.hand_dir),
+        tcond = rr.choice(train_conds) if len(train_conds) > 1 else train_conds[0]
+        reach, pose = None, None
+        if tcond == "near" and near_ok:
+            reach = "near"
+        elif tcond == "foil_side":
+            pose = G.foil_side_pose(sc, t, f, args.kang_obj_dir, args.hand_dir)  # None -> far
+        enc = vlm.encode(G.render(sc, origin, t, cue, args.kang_obj_dir, args.hand_dir, reach=reach, pose=pose),
                          G.QUERY.format(cue=cw, first=first, second=second), prefix=G.PREFIX.format(cue=cw))
         with torch.enable_grad():
             out = vlm.model(**enc.inputs, use_cache=False, logits_to_keep=1)
@@ -216,6 +267,7 @@ def main():
             save_json(log, os.path.join(od, "train_log.json"))
     vlm.model.eval()
     torch.save({"rank": args.rank, "alpha": args.alpha, "modules": ["q_proj", "k_proj", "v_proj", "o_proj"],
+                "layers": lora_layers,
                 "A": [m.A.detach().cpu() for m in loras], "B": [m.B.detach().cpu() for m in loras]},
                os.path.join(od, "lora.pt"))
     rows_a, res["after"] = evaluate("after")

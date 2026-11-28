@@ -538,3 +538,26 @@ Open: LoRA layer localisation (queued), 7B tag probe / ray sweep / fine-tune, re
 ## Tag probe 7B photo (8996183; L16/18/20): behaviour / tag L18-20: far .447 / .55-.57; near .788 / .84-.86;
   touch .932 / .94; foil_side .173 / .27-.28. Same proximity tag as 8B; at far the 7B tag holds ~.10 more
   than its answer uses (cf. centred readout .536 vs .444).
+## LoRA localisation 8B photo (8997579; fine-tune lora_r8 enabled per layer set, scenes 100-120, both orders)
+  adapter spectral norm: q/o largest at L10-18 (o .6-.74 at L11-14), falls after L19 (o ~.27-.35 from L20).
+  set          far acc / median LD    foil_side acc / median LD
+  none         .529 / 1.0             .080 / -13.75
+  all          .985 / 30.2            .414 / -3.88
+  win 0-5      .566                   .038
+  win 6-11     .661                   .030
+  win 12-17    .923 / 20.4            .169
+  win 18-23    .595                   .093
+  win 24-29    .533                   .080
+  win 30-35    .537                   .072
+  upto 17      .985 / 38.4            .232      from 18   .595   .068
+  upto 21      .985 / 41.75           .409      from 22   .529   .068
+  upto 25      .985 / 41.9            .422      from 26   .526   .072
+-> The far fix lives in L0-17, mostly L12-17 (.92 alone); L18+ alone does nothing. The foil_side gain needs
+   L18-21 on top (.23 -> .41). With the tag probe (FT tag at L20 still proximity, L22 pointed): the adapters
+   change something upstream in L12-17 that becomes the name tag only by L22; L18-21 is where it partly
+   overrides the fingertip-proximity tag.
+   Next (queued): (a) direction training: train with far+near+foil_side mixed, eval also touch and
+   foil_side_wide (170 px, unseen distance): can the model learn to follow the direction when proximity is
+   decorrelated, and does it transfer to the untrained arrow? (b) adapters only in L12-17, trained: does a
+   6-layer LoRA reproduce the far fix? (c) the r8 adapters at image-token vs text positions only (is the fix in
+   how the image is encoded or how the text reads it?). (d) FT tag probe at L12-18 (where the tag flips).

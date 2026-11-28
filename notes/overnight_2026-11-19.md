@@ -465,3 +465,7 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
   touch .986 / .98; foil_side .051 / .11-.14. Same as photo: proximity tag.
 ## Amplify 7B photo (8995768): base .444; centred tag readout .515 (L16) / .536 (L18); amplification
   (ampc) <= .471. As 8B: the tag holds a little more than the answer shows, re-injecting it barely helps.
+## Tag probe 8B arrow (8996182): behaviour / tag L20-24: far .636 / .62-.65; near .998 / .998; touch 1.0 / 1.0;
+  foil_side .045 / .08-.13. Tag = answer, one to one. (Tag magnitudes 5-10x the hands', but each cue uses its
+  own direction w with its own norm, so magnitudes are not comparable across cues.)
+  8B tag probe summary: for every cue the name tag marks the object nearest the tip.

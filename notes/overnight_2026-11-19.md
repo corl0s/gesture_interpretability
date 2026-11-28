@@ -351,3 +351,16 @@ Mass: at1 -> image peaks L14-16 (.43-.50), two layers before 8B; cue word -> cue
    .84) and injecting it works at L18, so in 7B the tag is written but barely read by attention. The one
    consistent arrow head is the target name attending to question "at" (L17h27): a candidate writer of the tag.
    7B ablation (heads from 7B arrow.pt) is therefore a weak test.
+
+## Overnight 2026-11-28: reach, proximity, aids, amplification (c44c447, shipped to SCC as a patch)
+Laptop smoke, qwen3vl-2b, stand-in hand, 2 scenes (n=22-35): PRELIMINARY, sizes too small to quote.
+  reach: far .50/.50/.55 (photo/cartoon/arrow) -> near .82/.95/1.0 -> touch 1.0/1.0/1.0.
+  foil_side (fingertip next to the foil, pointing at the target): cartoon .00, arrow .25 (far on same pairs .59).
+  -> the model picks the object the fingertip is near, not the one it points at.
+  prompts (cartoon): base .54 balanced; instruction .50 (no help); drawn dashed ray .91 (avg of orders .94);
+  ray with the hand erased .83.
+Design notes: near/touch slide the same cue along its ray (size, angle, appearance unchanged; base floats
+inside the canvas). foil_side: tip 110 px from the foil centre, cue aimed at the target, ray >= 88 px from
+the foil, tip nearest the foil, no cue/box overlap. Amplification: raw name projections on the tag direction
+are dominated by word position (2B smoke: readout picks the first-named 100%), so ampc centres by slot and
+name with running means (label-free).

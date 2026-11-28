@@ -429,3 +429,5 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
 -> Read per image and without labels, the tag carries little: ~.54-.56, well below the .69 of the
    validation (which compares the same object as target vs foil within a scene/origin, i.e. uses other
    images). Making it louder does not fix far pointing; the drawn ray (+.42) dwarfs it.
+## Amplify 8B photo with the arrow's direction (8995759): readoutc L22 .541, ampc_L22_a10 .530 (own photo
+  direction .536/.528): the arrow's tag direction works as well on the hand (shared code), equally weak.

@@ -492,3 +492,11 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
    at ~1.0 (so it is not an anti-proximity shortcut). On foil_side (never trained) proximity still mostly
    wins, though less (.08 -> .42): direction learned, the proximity prior not removed.
    Next: tag probe with the LoRA loaded (does the same name tag now mark the pointed object?).
+## Tag probe --rays 8B photo (8997010; non-ray rows identical to 8996180, so the patch did not change them)
+  cond          behaviour   tag L20 / L22 / L24
+  ray_full      .935        .910 / .948 / .931
+  ray_half      .697        .620 / .701 / .677
+  ray_wrong     .095        .110 / .136 / .144
+-> The drawn line moves the name tag exactly as it moves the answer: one mechanism for the failure and the
+   fix. The model tags the object at the end of the pointing mark (fingertip or drawn line) and answers
+   with the tagged object.

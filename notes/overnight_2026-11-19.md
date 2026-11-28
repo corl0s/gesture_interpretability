@@ -391,3 +391,6 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
   than carry the target.
 ## Head ablation 7B cartoon (8995698): acc .474 base, .477-.483 picked, .476-.483 random: no change. Picked
   obj_lookers/both again raise first-named bias (.58 -> .63/.64; random .55-.61).
+## Head ablation 7B arrow (8995699): base .569 | picked .563-.572 | random .568-.588: no effect (expected:
+  7B had no clear reader heads). Ablation summary: no attention-head bottleneck in either model; the picked
+  heads modulate the first-named bias, not the target.

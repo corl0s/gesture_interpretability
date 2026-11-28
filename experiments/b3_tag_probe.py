@@ -52,13 +52,14 @@ def main():
     p.add_argument("--save_every", type=int, default=10)
     p.add_argument("--rays", action="store_true", help="also the drawn-ray placements")
     p.add_argument("--lora", default="", help="lora.pt from b4_finetune: probe the fine-tuned model")
+    p.add_argument("--out_tag", default="", help="suffix for the output file name (e.g. _dir)")
     args = p.parse_args()
     conds = CONDS + (RAY_CONDS if args.rays else ())
 
     vlm = load_vlm(args)
     vlm.answer_aliases = {}
     od = out_dir(args, "gesture_tagprobe")
-    path = os.path.join(od, f"{args.cue}{'_rays' if args.rays else ''}{'_ft' if args.lora else ''}.json")
+    path = os.path.join(od, f"{args.cue}{'_rays' if args.rays else ''}{'_ft' if args.lora else ''}{args.out_tag}.json")
     if args.lora:
         ls = torch.load(args.lora, weights_only=False)
         mods = add_lora(vlm.model.model.language_model, ls["rank"], ls["alpha"], layers=ls.get("layers"))

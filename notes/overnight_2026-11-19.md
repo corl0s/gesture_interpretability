@@ -582,3 +582,20 @@ Open: LoRA layer localisation (queued), 7B tag probe / ray sweep / fine-tune, re
    tag takes a changed image representation AND a changed reader. So the fix is not "just a new readout": part
    of it is in the image tokens (direction information written there), consistent with the drawn-ray result
    (the base model reads the image end-point; the FT model changes what the image tokens say).
+## DIRECTION TRAINING 8B (8998361; lora_dir: LoRA r8 all layers, 4000 samples, train placements far+near+foil_side
+  mixed, photo+cartoon, 4 train hands): STRONG POSITIVE
+  train acc: chance until ~step 1200 (longer than far-only, ~600), .865 at 2200, .935-.965 by 3800-4000.
+                          before -> after   (held-out hands)    lora_r8 (far-only training) after
+  photo far               .517 -> .905      (.884)              .984
+  photo foil_side         .086 -> .925      (.915)              .425
+  photo foil_side_wide    .136 -> .928      (.913)   170 px, distance never trained
+  photo near / touch      .835/.964 -> .936/.931
+  cartoon far / foil_side / wide   .974 / .926 / .951
+  arrow (untrained cue)   far .638 -> .900, foil_side .045 -> .601, foil_side_wide .063 -> .814
+-> With proximity decorrelated in training, the model learns to follow the pointing DIRECTION: fingertip next
+   to the wrong object .09 -> .92, at an unseen distance .93, on held-out hands within .02-.05 of seen hands,
+   and partly on the untrained arrow (.60/.81). Cost: far .98 -> .905, touch .96 -> .93 (training still
+   improving at 4000). So the base model's failure is not a capacity limit: the direction is recoverable by
+   a 7.7M-param attention LoRA.
+   Next (queued): tag probe of lora_dir (does the base tag now mark the pointed object on foil_side?), layer /
+   position localisation of lora_dir, 8000-sample run (does far recover?), 7B direction training.

@@ -561,3 +561,7 @@ Open: LoRA layer localisation (queued), 7B tag probe / ray sweep / fine-tune, re
    decorrelated, and does it transfer to the untrained arrow? (b) adapters only in L12-17, trained: does a
    6-layer LoRA reproduce the far fix? (c) the r8 adapters at image-token vs text positions only (is the fix in
    how the image is encoded or how the text reads it?). (d) FT tag probe at L12-18 (where the tag flips).
+## Tag probe 7B cartoon (8996184; n=812): behaviour / tag acc L16 / L18 / L20 (mean at L20)
+  far .443 / .576 / .554 / .553 (2.7); near .822 / .687 / .840 / .865 (33.7); touch .938 / .779 / .950 / .927
+  (51.3); foil_side .142 / .369 / .191 / .196 (-33.9). Same proximity tag as 7B photo and 8B. At far the tag is
+  ~.11 above behaviour but with a near-zero margin (mean 2.7 vs 34-51 near/touch): a weak residue of direction.

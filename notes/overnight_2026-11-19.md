@@ -401,3 +401,9 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
    foil_side .21 (L16) / .43 (L20), far .65, touch 1.0 -> the tag follows the fingertip too.
 ## Reach 8B cartoon (8995749): far .597 -> near .883 -> touch .978 (n=742); foil_side .052 (n=1090, median
   LD -8.25) vs far on the same pairs .526. Same as photo, stronger.
+## Reach 8B arrow (8995750): far .712 -> near .996 -> touch .996; foil_side .055 (median LD -16) vs far on
+  the same pairs .612.
+-> All three cues: the answer is the object nearest the tip. Direction is used only weakly and only for the
+   arrow: far, tip nearest another object, arrow .58 vs photo .45 / cartoon .48 (proximity alone predicts
+   < .5 there). Summary 8B, acc far / near / touch / foil_side:
+     photo .58/.85/.97/.10   cartoon .60/.88/.98/.05   arrow .71/1.00/1.00/.06

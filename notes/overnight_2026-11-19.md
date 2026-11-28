@@ -364,3 +364,12 @@ inside the canvas). foil_side: tip 110 px from the foil centre, cue aimed at the
 the foil, tip nearest the foil, no cue/box overlap. Amplification: raw name projections on the tag direction
 are dominated by word position (2B smoke: readout picks the first-named 100%), so ampc centres by slot and
 name with running means (label-free).
+
+CAVEAT (found by SCC): attention 8993330-35 and ablation 8995694-99 ran without --exclude_hands (12 hands,
+not 8; the scene -> hand assignment, and so the valid pairs, differ from the other runs). Arrow and cartoon
+never draw a hand photo, so the arrow-picked heads and the arrow ablation stand; photo attention/ablation
+include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation is interesting).
+## Head ablation 8B photo (8995694; heads picked on arrow; scenes 200-260, n=851, 12 hands)
+  base .541 | name_readers .522 (LD drop .26) | obj_lookers .544 | both .529 | random same-layer sets .532-.551
+  (LD drop -.04 to .21). -> No effect on the real hand beyond random heads (as expected: no head reads the
+  target for photo). Arrow ablation pending.

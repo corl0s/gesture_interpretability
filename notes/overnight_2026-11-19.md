@@ -469,3 +469,10 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
   foil_side .045 / .08-.13. Tag = answer, one to one. (Tag magnitudes 5-10x the hands', but each cue uses its
   own direction w with its own norm, so magnitudes are not comparable across cues.)
   8B tag probe summary: for every cue the name tag marks the object nearest the tip.
+## Ray sweep 8B photo (8996255; n=812; order-balanced acc)
+  none .505 | 25% .607 | 50% .674 | 75% .769 | to target edge .910 | full .929 | toward the foil .109
+  split by where the line ends: end nearest target .73/.77/.83 (25/50/75%) vs end nearest another object
+  .52/.56/.63.
+-> Mostly the same proximity rule with the line's end as the new "tip" (a line toward the foil sends the
+   answer to the foil: .11). A small direction component: when the line's end is nearer another object,
+   accuracy still rises with length (.52 -> .63).

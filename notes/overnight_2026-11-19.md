@@ -399,3 +399,5 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
 -> CONFIRMED at 8B with real hands: the model answers with the object nearest the fingertip, not the one
    the hand points at. Built b3_tag_probe (is the name tag itself proximity-driven?); 2B smoke: tag on
    foil_side .21 (L16) / .43 (L20), far .65, touch 1.0 -> the tag follows the fingertip too.
+## Reach 8B cartoon (8995749): far .597 -> near .883 -> touch .978 (n=742); foil_side .052 (n=1090, median
+  LD -8.25) vs far on the same pairs .526. Same as photo, stronger.

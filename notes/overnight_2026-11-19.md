@@ -385,3 +385,7 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
    the target information reaches the answer redundantly (many heads / the residual stream, consistent with
    the name-tag steering and the token map). Not pursued further tonight (larger sets / path patching would
    be the next step if needed).
+## Head ablation 7B photo (8995697; heads from 7B arrow.pt, L18-24; n=851, 12 hands)
+  acc .498 base, .489-.498 picked sets, .489-.514 random: no change (at chance). Picked sets raise the
+  first-named bias (.60 -> .65/.67/.68; random .59-.64): in 7B these heads counteract the order bias rather
+  than carry the target.

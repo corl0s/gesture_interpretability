@@ -500,3 +500,6 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
 -> The drawn line moves the name tag exactly as it moves the answer: one mechanism for the failure and the
    fix. The model tags the object at the end of the pointing mark (fingertip or drawn line) and answers
    with the tagged object.
+## Tag probe --rays 8B arrow (8997011): behaviour / tag L22: ray_full .818 / .835, ray_half .720 / .702,
+  ray_wrong .366 / .400 (tag mean -109 vs -550 on foil_side: arrowhead and wrong line roughly cancel).
+  The tag tracks the answer under the drawn line for the arrow too.

@@ -535,3 +535,6 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
 4. Dead ends (recorded): instruction prompt (+.02-.05), label-free tag amplification (+.02-.05), head
    ablation/boost (no effect beyond random heads: no single-head bottleneck).
 Open: LoRA layer localisation (queued), 7B tag probe / ray sweep / fine-tune, reach at 2B/4B/32B.
+## Tag probe 7B photo (8996183; L16/18/20): behaviour / tag L18-20: far .447 / .55-.57; near .788 / .84-.86;
+  touch .932 / .94; foil_side .173 / .27-.28. Same proximity tag as 8B; at far the 7B tag holds ~.10 more
+  than its answer uses (cf. centred readout .536 vs .444).

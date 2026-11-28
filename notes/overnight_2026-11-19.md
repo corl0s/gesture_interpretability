@@ -448,3 +448,5 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
   7B prompts summary (order-balanced): base .45/.45/.53, ray .79/.76/.66, ray only .85/.85/.95.
 ## Boost x3 8B arrow (8995766; n=863): name_readers .665, obj_lookers .651, both .662 vs base .655 and random
   .642-.664: no gain. With the ablation: these heads are not a bottleneck in either direction.
+## Boost x3 8B photo (8995767; n=863): .529-.540 vs base .539, random .523-.553: nothing; first-named bias
+  up (.62 -> .65-.70). Head boost closed.

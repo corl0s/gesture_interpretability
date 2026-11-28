@@ -25,6 +25,10 @@
 #                                                        AMP_LAYERS (20,22), alphas 3,10,30; one job per cue,
 #                                                        plus photo with the arrow's direction
 #   MODE=prompts bash jobs/submit_gesture.sh [model ...] instruction / drawn ray / ray only, both name orders
+#   MODE=ft     bash jobs/submit_gesture.sh [model ...]  LoRA fine-tune on far pointing (photo+cartoon, half the
+#                                                        hands, scenes 300+), eval far/foil_side/near before and
+#                                                        after on scenes 100-160; FT_SAMPLES (4000), FT_TAG
+#                                                        (lora_r8); needs QSUB_EXTRA="-l gpu_memory=80G" for 8B
 #   MODE=boost  bash jobs/submit_gesture.sh [model ...]  as ablate with --factor ${BOOST:-3} (CUES default arrow,photo)
 #   MODE=ablate bash jobs/submit_gesture.sh [model ...]  zero the target-reading heads picked from
 #                                                        gesture_attn/${ABL_FROM:-arrow}.pt (+ random same-layer
@@ -95,6 +99,8 @@ for m in ${@:-qwen3vl-8b}; do
     for c in $(echo ${CUES:-photo,cartoon,arrow} | tr , ' '); do
       sub ${t}_pr_$c $m b3_prompts $COMMON --cue $c
     done
+  elif [ "$MODE" = ft ]; then
+    sub ${t}_ft $m b4_finetune $COMMON --n_samples ${FT_SAMPLES:-4000} --tag ${FT_TAG:-lora_r8} ${FT_ARGS:-}
   elif [ "$MODE" = boost ]; then
     for c in $(echo ${CUES:-arrow,photo} | tr , ' '); do
       sub ${t}_bo_$c $m b3_head_ablate $COMMON --cue $c --scene_start 200 --scene_end ${ABL_END:-260} --attn_file $OUT/$m/gesture_attn/${ABL_FROM:-arrow}.pt --n_heads ${NHEADS:-10} --factor ${BOOST:-3}

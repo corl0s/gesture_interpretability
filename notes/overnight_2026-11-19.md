@@ -463,3 +463,5 @@ include the 4 excluded hands. Kept (decision: no rerun unless the arrow ablation
    Revised Q1: the gesture becomes a tag on the name of the object nearest the pointer's tip.
 ## Tag probe 8B cartoon (8996181): behaviour / tag L20-24: far .514 / .55-.56; near .922 / .88-.90;
   touch .986 / .98; foil_side .051 / .11-.14. Same as photo: proximity tag.
+## Amplify 7B photo (8995768): base .444; centred tag readout .515 (L16) / .536 (L18); amplification
+  (ampc) <= .471. As 8B: the tag holds a little more than the answer shows, re-injecting it barely helps.

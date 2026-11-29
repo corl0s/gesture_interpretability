@@ -37,6 +37,8 @@
 #                                                        (far and foil_side, CUES default photo, scenes 100-120);
 #                                                        LL_ARGS (e.g. --pos_sets all,win_12-17), LL_NAME job suffix
 #                                                        (ft: FT_NAME job suffix, so two ft jobs do not share an env file)
+#   MODE=transplant bash jobs/submit_gesture.sh [model ...] calibrate base-to-LoRA residual deltas and add them
+#                                                        at image/text routes; TR_ARGS passes through, TR_NAME suffix
 #   MODE=boost  bash jobs/submit_gesture.sh [model ...]  as ablate with --factor ${BOOST:-3} (CUES default arrow,photo)
 #   MODE=ablate bash jobs/submit_gesture.sh [model ...]  zero the target-reading heads picked from
 #                                                        gesture_attn/${ABL_FROM:-arrow}.pt (+ random same-layer
@@ -120,6 +122,10 @@ for m in ${@:-qwen3vl-8b}; do
   elif [ "$MODE" = loralayers ]; then
     for c in $(echo ${CUES:-photo} | tr , ' '); do
       sub ${t}_ll${LL_NAME:-}_$c $m b4_lora_layers $COMMON --cue $c --lora $OUT/$m/gesture_ft/${FT_TAG:-lora_r8}/lora.pt --tag ${FT_TAG:-lora_r8} ${LL_ARGS:-}
+    done
+  elif [ "$MODE" = transplant ]; then
+    for c in $(echo ${CUES:-photo} | tr , ' '); do
+      sub ${t}_tr${TR_NAME:-}_$c $m b4_act_transplant $COMMON --cues $c --lora $OUT/$m/gesture_ft/${FT_TAG:-lora_dir}/lora.pt --steer_dirs $OUT/$m/gesture_b2/name_tag_dirs.pt ${TR_ARGS:-}
     done
   elif [ "$MODE" = boost ]; then
     for c in $(echo ${CUES:-arrow,photo} | tr , ' '); do

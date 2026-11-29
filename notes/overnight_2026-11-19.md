@@ -599,3 +599,80 @@ Open: LoRA layer localisation (queued), 7B tag probe / ray sweep / fine-tune, re
    a 7.7M-param attention LoRA.
    Next (queued): tag probe of lora_dir (does the base tag now mark the pointed object on foil_side?), layer /
    position localisation of lora_dir, 8000-sample run (does far recover?), 7B direction training.
+
+# 2026-11-29 batch (queue stalled ~11 h on fair-share, then cleared on its own)
+
+## DIRECTION TRAINING 8B, 8000 samples (8999196, lora_dir8k): far recovers, near-ceiling everywhere
+  train acc .54@1k, .90@2k, .97@4k, .99@6-8k.   after (seen / held-out hands)   [lora_dir 4k]
+  photo far .985 (.997/.976) [.905]; foil_side .996 [.925]; near .979 [.94]; touch .951 [.93] (touch untrained);
+  foil_side_wide .982 [.93]; cartoon far/foil/wide .998/.997/.999; arrow (untrained cue) far .958 [.90],
+  foil_side .865 [.60], wide .947 [.81].
+-> The 4k cost on the easy case was undertraining. Direction is fully learnable; held-out hand gap <3.5 pts.
+
+## TAG PROBE of lora_dir (8999194 photo, 8999195 arrow): the correct tag is written late, at L22
+  photo  beh | tag L16/18/20/22/24:  far .916 | .55 .57 .58 .90 .88;  foil_side .931 | .39 .29 .11 .82 .62
+  arrow  far .895 | .53 .61 .73 .89 .87;  foil_side .613 | .31 .20 .15 .62 .57
+  rays (photo): full .968, half .947, wrong .688 (tag L22 .68: the FT model now partly resists a wrong ray).
+-> Through L20 the base proximity tag is still there (foil_side L20 = .11, pointing at the foil); at L22 it
+   flips to the target. Together with llD (below: layers from 22 on contribute nothing, upto_21 is enough) the
+   picture is: the adapter computes direction in L12-21 and writes it into the SAME name tag at L22. No new
+   readout channel; the existing tag is overwritten. (Q2: still no separate pointing code.)
+
+## LoRA-LAYERS of lora_dir (8999198)       far    foil_side
+  none .526 .080 | all .920 .937 | win12-17 .850 .414 | win18-23 .639 .342 | upto_17 .869 .443 |
+  upto_21 .909 .903 | from_22 .537 .076 | all@image .730 .110 | all@text .836 .806 | upto_21@text .825 .785
+-> Far is mostly L12-17 (as for far-only lora_r8). Overriding the proximity tag (foil_side) needs L18-21 as
+   well, and is done almost entirely at TEXT positions (.81 vs .11 at image). Adapter norms: o-proj peaks
+   L12-15, q-proj peaks L18-19 (.71/.82) -> mid layers write, L18-19 queries re-read the image.
+
+## FAR-ONLY LoRA ON L12-17 ONLY (8998364, 1.28M params): far .950 (held-out .938), foil_side .366, near .946.
+   arrow far .849. Six layers suffice for far; far-only training never fixes the side bias wherever it sits.
+## TAG PROBE of far-only lora_r8, early layers (8998363): far beh .984 but tag L12-18 .48-.58 (chance);
+   foil_side beh .419, tag -> foil by L18 (.25). Early layers carry no target tag even when behaviour is fixed.
+
+## ACTIVATION TRANSPLANT (9010490, mean lora_dir - base delta, img L12-17 / txt L18-21): FAILS
+  acc (tag L22)      far           foil_side      foil_side_wide
+  none               .528          .080           .112
+  lora (ceiling)     .915 (.90)    .943 (.81)     .939 (.82)
+  best img           .600 a1       .128 a2        .173 a2
+  best txt           .554 a.5      .595 a2 (.23)  .590 a2
+  best both          .626 a1       .554 a2 (.31)  .547 a2
+  random (norm-matched) a2   .452  .330           .336
+-> A fixed additive vector recovers +10 pts of the +39 far gain; on foil_side half the txt gain is matched by
+   a random vector of equal norm (it breaks the side bias, not the direction), and the L22 tag stays at .2-.3.
+   The LoRA effect is INPUT-DEPENDENT: it depends on where the hand points in each image. A steering vector
+   (ActAdd/ITI style, Fix 2) cannot express it -> the activation-level fix has to be a learned, input-
+   conditioned intervention (ReFT-style, Fix 3) at L12-21, text positions essential for foil_side.
+
+## CUE CONFLICT, hand vs drawn dashed line (9010711 base, 9010712 lora_dir), photo
+  hand_target_acc             base   lora_dir
+  none                        .525   .916
+  agree (line -> target)      .935   .968
+  line_to_foil                .095   .688
+  foil_side_line_to_target    .325   .907
+  foil_side_line_to_foil      .021   .661
+  hand_to_foil_line_to_target .202   .529   (here "foil_choice" = the line's object; no scoring bug)
+-> Base: a drawn line dominates the hand ~90% of the time, except when the fingertip sits next to the foil,
+   where proximity still beats a correct line (.33). After direction training the hand beats a conflicting
+   line ~2/3 of the time. Tag tracks behaviour in all conds (L22 for lora_dir).
+
+## FOIL SWEEP, photo (9010713 base, 9010714 lora_dir)   hand_target_acc base -> lora_dir
+  gap 110 .078 -> .943 | gap 170 .108 -> .939 | gap 240 .180 -> .912     (gaps 40/70: no valid scenes)
+  angle 20 (n=59) .610 -> .627 | 30 .478 -> .750 | 45 .415 -> .807 | 60 .419 -> .884   (angle 10: n=3)
+-> Base: distance from the foil barely matters (foil wins 92% -> 82%), and LARGER angular separation hurts
+   (it is the fingertip's neighbour that wins, not a direction). After FT: gap no longer matters and accuracy
+   rises with angular separation, the human-like pattern (cf. MacLean & Hare 2015); near-collinear foils
+   (20 deg) stay unresolved. Small-angle bins are under-sampled; need a balanced angle sweep.
+
+## 7B DIRECTION TRAINING 4k (8999197): undertrained, shortcut
+  train acc .43/.56/.68/.715 at 1-4k (8B was .935).  photo before -> after: far .442 -> .642; foil_side .203 ->
+  .941; wide .143 -> .899; near .761 -> .513; touch .922 -> .418 (below chance). Same on cartoon/arrow.
+-> 7B learned "avoid the object next to the fingertip" rather than direction. Next: 8k samples (8B's 4k->8k
+   fixed its gaps), and an lr 2e-4 variant.
+
+## 7B RAYSWEEP (8996257 photo, 8996258 arrow), base
+  photo acc: none .448, f25 .518, f50 .592, f75 .675, edge .791, full .785, wrong .203
+  partial rays: end nearest target .66-.76, end nearest the other object .43-.48 (chance)
+  arrow: end nearest target .76-.79, nearest other .37-.40; full .658 < edge .703
+-> Replicates the 8B endpoint-proximity result on a second model family member: the model reads the drawn
+   line's END POINT, not its direction.

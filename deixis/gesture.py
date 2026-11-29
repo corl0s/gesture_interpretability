@@ -192,12 +192,16 @@ def foil_side_pose(sc: Scene, t: int, f: int, obj_dir: str, hand_dir: str, cues=
 
 
 def render(sc: Scene, origin: str, t: int, cue: str, obj_dir: str, hand_dir: str,
-           reach: Optional[str] = None, pose=None) -> Image.Image:
+           reach: Optional[str] = None, pose=None, object_centers: Optional[Dict[int, Tuple[float, float]]] = None) -> Image.Image:
     img = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 255))
     if cue != "empty":
-        for n, c in sc.objects:
+        for i, (n, c) in enumerate(sc.objects):
             im = trimmed(obj_dir, n)
-            x0, y0, _, _ = obj_box(obj_dir, n, c)
+            if object_centers and i in object_centers:
+                cx, cy = object_centers[i]
+                x0, y0 = int(cx - im.width / 2), int(cy - im.height / 2)
+            else:
+                x0, y0, _, _ = obj_box(obj_dir, n, c)
             img.paste(im, (x0, y0), im)
     layer = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
     tc = cell_center(sc.objects[t][1])

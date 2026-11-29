@@ -31,6 +31,8 @@
 #                                                        (lora_r8); needs QSUB_EXTRA="-l gpu_memory=80G" for 8B
 #   MODE=tagprobe bash jobs/submit_gesture.sh [model ...] read the name tag on far/near/touch/foil-side images
 #                                                        (both name orders), TP_LAYERS (20,22,24), scenes 100-160
+#   MODE=conflict bash jobs/submit_gesture.sh [model ...] hand-versus-dashed-line cue conflict, CF_ARGS pass through
+#   MODE=foilsweep bash jobs/submit_gesture.sh [model ...] fingertip-gap and ray-angle foil sweeps, FS_ARGS pass through
 #   MODE=raysweep bash jobs/submit_gesture.sh [model ...] dashed ray from the fingertip stopped at 25/50/75/100%
 #                                                        of the way, full, or toward the foil; scenes 100-160
 #   MODE=loralayers bash jobs/submit_gesture.sh [model ...] fine-tune adapters enabled per layer window / cumulative
@@ -114,6 +116,14 @@ for m in ${@:-qwen3vl-8b}; do
   elif [ "$MODE" = tagprobe ]; then
     for c in $(echo ${CUES:-photo,cartoon,arrow} | tr , ' '); do
       sub ${t}_tp${TP_ARGS:+${TP_NAME:-R}}_$c $m b3_tag_probe $COMMON --cue $c --steer_dirs $OUT/$m/gesture_b2/name_tag_dirs.pt --layers ${TP_LAYERS:-20,22,24} ${TP_ARGS:-}
+    done
+  elif [ "$MODE" = conflict ]; then
+    for c in $(echo ${CUES:-photo,cartoon,arrow} | tr , ' '); do
+      sub ${t}_cf${CF_NAME:-}_$c $m b3_cue_conflict $COMMON --cue $c --steer_dirs $OUT/$m/gesture_b2/name_tag_dirs.pt ${CF_ARGS:-}
+    done
+  elif [ "$MODE" = foilsweep ]; then
+    for c in $(echo ${CUES:-photo,cartoon,arrow} | tr , ' '); do
+      sub ${t}_fs${FS_NAME:-}_$c $m b3_foil_sweep $COMMON --cue $c --steer_dirs $OUT/$m/gesture_b2/name_tag_dirs.pt ${FS_ARGS:-}
     done
   elif [ "$MODE" = raysweep ]; then
     for c in $(echo ${CUES:-photo,cartoon,arrow} | tr , ' '); do

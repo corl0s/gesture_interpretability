@@ -746,3 +746,11 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    (attention-sink massive activations) -> those dominate, edit damages the sink -> flat / positional answers.
    Patch 15 (12b993a): use_trivialization=False (reft.pt 1.34 GB was a 4096^2 'base' buffer per block),
    --text_scope after_image, --diag. Diagnostics D1-D4 (lr 1e-4/1e-3 x scope all/after_image, image-only).
+
+## 7B (Qwen2.5-VL) direction LoRA, 8k samples, lr 2e-4 (9023069; qwen25vl-7b/gesture_ft/lora_dir8k_lr2)
+   train acc .47 -> .96 by 5k steps.  After (photo all / seen / held-out):
+     far .968/.974/.964  foil_side .979/.993/.969  near .990  touch .991  foil_side_wide .982
+     cartoon far .982 foil .962 | arrow far .836 foil .696 fsw .719 (near/touch .99)
+-> REPLICATES the 8B direction result on a second model family version: with enough training (higher lr) the
+   7B learns direction, keeps near/touch, and held-out hands lose <1 pt. The earlier 7B 4k run (.715 train acc,
+   "avoid the side object") was undertraining, not a model limit. Arrow transfer weaker than 8B (foil .70 vs .87).

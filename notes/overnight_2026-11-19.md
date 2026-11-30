@@ -804,3 +804,5 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    I2 (rank 4, image, L4-11, 200 upd) 9026149: photo far .56 foil .86 fsw .85 near .54 touch .64; arrow foil .52.
    -> early layers at this budget learn the anti-proximity shortcut (foil high, near/far ~chance), not direction;
    L12-21 (D4) gets real direction in the same budget. Still rising at the end, so "slower" not "cannot".
+   I3 (rank 4, image, L12-14 only, 200 upd) 9026150: photo far .79 foil .76 near .82 touch .87 fsw .82 (balanced,
+   still rising; train .83); arrow foil .36. -> 3 layers at L12-14 already give real direction (no anti-proximity skew).

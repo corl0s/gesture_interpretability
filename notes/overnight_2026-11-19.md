@@ -738,3 +738,11 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    adapter does not remove the mid-layer proximity code; it overwrites it late. On foil_side the tag fades
    again by L24 (.65) while behaviour stays .99, so the answer is not carried by the tag alone (consistent
    with the tag being a minor causal route).
+
+## LoReFT R1 (rank 4, L12-21, both, 8k, lr 1e-3) 9023072 -- ALSO FAILED (below chance, pick-first .55-.65)
+   photo far/foil_side/near/touch .437/.437/.437/.456; arrow ~.44; train acc oscillates .36-.55, loss >= .78.
+   => Treat R1+R2 as a SUSPECTED METHOD BUG, not a finding. Held R4-R6 (9023075-77); R3 text 9023074 was already running.
+   Hypothesis: LoReFT grad scales with |h|; text route edits ALL non-image tokens incl. pre-image chat/system tokens
+   (attention-sink massive activations) -> those dominate, edit damages the sink -> flat / positional answers.
+   Patch 15 (12b993a): use_trivialization=False (reft.pt 1.34 GB was a 4096^2 'base' buffer per block),
+   --text_scope after_image, --diag. Diagnostics D1-D4 (lr 1e-4/1e-3 x scope all/after_image, image-only).

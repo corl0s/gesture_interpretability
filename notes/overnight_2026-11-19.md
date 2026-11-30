@@ -754,3 +754,5 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
 -> REPLICATES the 8B direction result on a second model family version: with enough training (higher lr) the
    7B learns direction, keeps near/touch, and held-out hands lose <1 pt. The earlier 7B 4k run (.715 train acc,
    "avoid the side object") was undertraining, not a model limit. Arrow transfer weaker than 8B (foil .70 vs .87).
+   7B lora_dir8k at lr 1e-4 (9023068): train plateau ~.85; photo far .877 foil .953 near .897 touch .913 fsw .924;
+   arrow far .695 foil .604. 5-10 pts below lr 2e-4 everywhere -> use lora_dir8k_lr2 as THE 7B direction adapter.

@@ -833,3 +833,10 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    object but arm points at the target" cell rises .61 -> .79. It OVERCORRECTS: the distance coefficient turns
    negative (some anti-proximity), so overall acc only +1.7 pts (in real photos the nearest object is often right).
    Caveats: arm ray = elbow->wrist keypoints (noisy finger proxy); prompt mismatch (forced prefix vs A/B).
+   Real photos with IMAGE-only ReFT D4 (200 upd) 9026354: acc .752; 2x2 dist=other&angle=target .665 (base .607);
+   logistic edge +.314 [.16,.46], angle +.060 [-.06,.20] -> still proximity-driven (base +.47/.01).
+   => On real photos the switch to arm direction comes from the TEXT/readout route (F2), not the image route --
+   same dissociation as arrows. Caveat: D4 is a short run; F4 (full image-only) and F3/F5 (text-only) queued for R1.
+   F5 (rank 4, TEXT only, L18-21, 8k) 9026127: photo .957-.986, cartoon .98-.99, arrow foil .875 fsw .926.
+   -> 4 text layers at L18-21 nearly match text L12-21 (F3) and keep cue transfer: the readout fix lives at L18-21
+   on the query/answer tokens (where the tag flips at L22 in the LoRA probe).

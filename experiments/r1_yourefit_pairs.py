@@ -14,12 +14,15 @@ import os
 import random
 import sys
 
+import torch
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from tqdm import tqdm
 
 from deixis.common import base_parser, load_vlm, out_dir, save_json
 from deixis.yourefit import DEFAULT_ZIP, YouRefIt, mask_box, same_scene_pairs, sample
+from b4_finetune import add_lora
 
 Q = ("Which object is the person pointing at?\nA) {A}\nB) {B}\nAnswer with A or B.")
 
@@ -31,10 +34,20 @@ def main():
     p.add_argument("--n", type=int, default=1000, help="pairs to sample (0 = all)")
     p.add_argument("--max_side", type=int, default=1024)
     p.add_argument("--people", default="")
+    p.add_argument("--lora", default="", help="lora.pt from b4_finetune")
+    p.add_argument("--out_tag", default="", help="suffix for output filenames (e.g. _dir8k)")
     args = p.parse_args()
     people = json.load(open(args.people)) if args.people and os.path.exists(args.people) else {}
 
     vlm = load_vlm(args)
+    if args.lora:
+        ls = torch.load(args.lora, weights_only=False)
+        mods = add_lora(vlm.model.model.language_model, ls["rank"], ls["alpha"], layers=ls.get("layers"))
+        assert len(mods) == len(ls["A"]), (len(mods), len(ls["A"]))
+        for m, A, B in zip(mods, ls["A"], ls["B"]):
+            m.A.data.copy_(A.to(m.A.device))
+            m.B.data.copy_(B.to(m.B.device))
+        print(f"loaded LoRA {args.lora}: {len(mods)} modules")
     vlm.answer_aliases = {}
     vlm.check_answer_vocab(["A", "B"])
     od = out_dir(args, "r1_yourefit")
@@ -64,7 +77,7 @@ def main():
             row["prior_ld_x_masked"] = ld(mx, q, let_a)
             row["prior_ld_y_masked"] = ld(my, q, let_b)
         rows.append(row)
-    save_json(rows, os.path.join(od, f"{args.split}_rows.json"))
+    save_json(rows, os.path.join(od, f"{args.split}_rows{args.out_tag}.json"))
     n = len(rows)
     # follows cue: logP(a)-logP(b) is higher in frame x (points at a) than in frame y (points at b)
     summ = {"n_pairs": n,
@@ -76,7 +89,7 @@ def main():
         summ["masked_acc"] = sum((r["prior_ld_x_masked"] > 0) + (r["prior_ld_y_masked"] > 0) for r in m) / (2 * len(m))
         summ["masked_pair_follows_cue"] = sum(r["prior_ld_x_masked"] + r["prior_ld_y_masked"] > 0 for r in m) / len(m)
         summ["n_masked"] = len(m)
-    save_json(summ, os.path.join(od, f"{args.split}_summary.json"))
+    save_json(summ, os.path.join(od, f"{args.split}_summary{args.out_tag}.json"))
     print(json.dumps(summ, indent=1))
 
 

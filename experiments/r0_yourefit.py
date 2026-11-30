@@ -15,12 +15,15 @@ import os
 import re
 import sys
 
+import torch
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from tqdm import tqdm
 
 from deixis.common import base_parser, load_vlm, out_dir, save_json
 from deixis.yourefit import DEFAULT_ZIP, YouRefIt, center, mask_box, point_in_box, sample
+from b4_finetune import add_lora
 
 PROMPT = ("You are a visual grounding assistant. Given an image and a referring expression, identify the "
           "center location of the referred object.\n\nReferring expression: {text}\n\n"
@@ -45,6 +48,8 @@ def main():
     p.add_argument("--max_side", type=int, default=1024)
     p.add_argument("--conds", default=",".join(CONDS))
     p.add_argument("--people", default="", help="people_<split>.json from r_people.py (needed for *_mask)")
+    p.add_argument("--lora", default="", help="lora.pt from b4_finetune")
+    p.add_argument("--out_tag", default="", help="suffix for output filenames (e.g. _dir8k)")
     args = p.parse_args()
     conds = args.conds.split(",")
     people = json.load(open(args.people)) if args.people and os.path.exists(args.people) else {}
@@ -53,6 +58,14 @@ def main():
         conds = [c for c in conds if not c.endswith("_mask")]
 
     vlm = load_vlm(args)
+    if args.lora:
+        ls = torch.load(args.lora, weights_only=False)
+        mods = add_lora(vlm.model.model.language_model, ls["rank"], ls["alpha"], layers=ls.get("layers"))
+        assert len(mods) == len(ls["A"]), (len(mods), len(ls["A"]))
+        for m, A, B in zip(mods, ls["A"], ls["B"]):
+            m.A.data.copy_(A.to(m.A.device))
+            m.B.data.copy_(B.to(m.B.device))
+        print(f"loaded LoRA {args.lora}: {len(mods)} modules")
     od = out_dir(args, "r0_yourefit")
     yr = YouRefIt(args.zip)
     refs = sample(yr.refs(args.split), args.n or None, args.seed)
@@ -82,14 +95,14 @@ def main():
                 row["dist_to_wrist"] = ((px[0] - wrist[0]) ** 2 + (px[1] - wrist[1]) ** 2) ** 0.5 / W
                 row["target_dist_to_wrist"] = ((cx - wrist[0]) ** 2 + (cy - wrist[1]) ** 2) ** 0.5 / W
             rows.append(row)
-    save_json(rows, os.path.join(od, f"{args.split}_rows.json"))
+    save_json(rows, os.path.join(od, f"{args.split}_rows{args.out_tag}.json"))
     summ = {}
     for c in conds:
         rc = [x for x in rows if x["cond"] == c]
         if rc:
             summ[c] = {"n": len(rc), "acc": sum(x["hit"] for x in rc) / len(rc),
                        "parse_rate": sum(x["parsed"] for x in rc) / len(rc)}
-    save_json(summ, os.path.join(od, f"{args.split}_summary.json"))
+    save_json(summ, os.path.join(od, f"{args.split}_summary{args.out_tag}.json"))
     for c, v in summ.items():
         print(f"{c:13s} acc {v['acc']:.3f}  parsed {v['parse_rate']:.3f}  n {v['n']}")
 

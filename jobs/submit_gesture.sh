@@ -29,6 +29,8 @@
 #                                                        hands, scenes 300+), eval far/foil_side/near before and
 #                                                        after on scenes 100-160; FT_SAMPLES (4000), FT_TAG
 #                                                        (lora_r8); needs QSUB_EXTRA="-l gpu_memory=80G" for 8B
+#   MODE=reft   bash jobs/submit_gesture.sh [model ...]  LoReFT residual intervention training/eval; RF_SAMPLES
+#                                                        (4000), RF_TAG (reft_r4), RF_NAME job suffix, RF_ARGS pass through
 #   MODE=tagprobe bash jobs/submit_gesture.sh [model ...] read the name tag on far/near/touch/foil-side images
 #                                                        (both name orders), TP_LAYERS (20,22,24), scenes 100-160
 #   MODE=conflict bash jobs/submit_gesture.sh [model ...] hand-versus-dashed-line cue conflict, CF_ARGS pass through
@@ -113,6 +115,8 @@ for m in ${@:-qwen3vl-8b}; do
     done
   elif [ "$MODE" = ft ]; then
     sub ${t}_ft${FT_NAME:+_$FT_NAME} $m b4_finetune $COMMON --n_samples ${FT_SAMPLES:-4000} --tag ${FT_TAG:-lora_r8} ${FT_ARGS:-}
+  elif [ "$MODE" = reft ]; then
+    sub ${t}_reft${RF_NAME:+_$RF_NAME} $m b4_reft $COMMON --n_samples ${RF_SAMPLES:-4000} --tag ${RF_TAG:-reft_r4} ${RF_ARGS:-}
   elif [ "$MODE" = tagprobe ]; then
     for c in $(echo ${CUES:-photo,cartoon,arrow} | tr , ' '); do
       sub ${t}_tp${TP_ARGS:+${TP_NAME:-R}}_$c $m b3_tag_probe $COMMON --cue $c --steer_dirs $OUT/$m/gesture_b2/name_tag_dirs.pt --layers ${TP_LAYERS:-20,22,24} ${TP_ARGS:-}

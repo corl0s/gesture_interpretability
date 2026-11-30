@@ -798,3 +798,6 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    also solves photo/cartoon) => the direction info is already in the image-token residuals and is readable by the
    text positions; the base model's failure is in how the readout uses it, not in missing visual information.
    Old scope-all text run (sink included) learned anti-proximity instead -- the sink was the whole difference.
+   I1 (rank 1, IMAGE only, L12-21, 200 upd) 9026148: train ~.58 at end; photo far .58 foil .53 near .66 touch .74.
+   INCONCLUSIVE (budget): F2 rank 1 was also only .55 at 1000 samples and solved it by 2000. Need an 8k image-only
+   rank-1 run before claiming "image route needs rank > 1".

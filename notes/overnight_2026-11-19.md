@@ -756,3 +756,6 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    "avoid the side object") was undertraining, not a model limit. Arrow transfer weaker than 8B (foil .70 vs .87).
    7B lora_dir8k at lr 1e-4 (9023068): train plateau ~.85; photo far .877 foil .953 near .897 touch .913 fsw .924;
    arrow far .695 foil .604. 5-10 pts below lr 2e-4 everywhere -> use lora_dir8k_lr2 as THE 7B direction adapter.
+   Tag probe lora_dir8k, ARROW (9023071): same pattern. foil_side tag_acc L16/18/20/22/24 = .34/.20/.08/.84/.70
+   (behav .871; mean L20 -75 -> L22 338); far .55/.62/.73/.96/.94 (behav .957). Tag projections 3-4x photo.
+   -> Late (L22) overwrite of a mid-layer foil-aligned code holds for both cues.

@@ -872,3 +872,33 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    article-stripped/lowercased; 2/1000 first-token collisions). Base 9026818: acc .701, pair_follows .812;
    edge +.455 [.32,.61], angle -.027 [-.15,.11]; key cell dist=other&angle=target .583.
    -> proximity shortcut is prompt-independent (A/B base +.47/.01). Adapter runs 9026819-23 pending.
+
+2026-11-30 afternoon (SCC report 12:58). Termination check: the email-killed job was the OnDemand desktop
+   (463088, 1 slot, 230% CPU from VS Code + Claude + a CPU r2 run). All 40 SGE gesture jobs since 9023075:
+   failed=0, exit 0, none near h_rt. Lost: the SCC watcher and the in-progress r2 run for y8g_*. Rerun r2 as a batch job
+   or with OMP/MKL/OPENBLAS_NUM_THREADS=1; request >=4 cores for the desktop.
+   F7 9026427 (rank 1, IMAGE only, L12-21, 8k): photo .99-1.0 (held-out = seen), cartoon 1.0, arrow far .954
+   near .996 touch .998, foil .699, fsw .748. -> rank-1 image edits solve photo/cartoon (I1 was just too short),
+   but arrow foil stays ~.70, the same image-route signature as F4. Text positions are needed for cue transfer.
+   y8g_* (gesture prompt, n 1000; acc/both/follows/masked_acc/masked_follows): base .701/.431/.812/.558/.603 |
+   dir8k .731/.489/.835/.510/.508 | F2 .697/.430/.835/.501/.496 | F3 .662/.376/.789/.512/.508 |
+   F4 .737/.500/.857/.561/.578 | F5 .710/.462/.820/.510/.534. Acc changes are small (-4..+3.5 pts); every
+   adapter pulls person-masked follows toward chance (.50-.58 vs base .60), so less scene/text prior. r2 edge/angle
+   pending (needed to compare against the A/B-prompt table).
+   REGION PATCHING photo 9023078 (209 pairs; median frac restored, clean->corrupt): TIP .21-.26 at L0-14, .165 L16,
+   .131 L18, .025 L20, 0 L22+; HAND .12-.15 -> 0 by L20; FOIL/TARGET ~0; RANDOM ~.01; NAMES <=.05.
+   TEXT_PREFIX 0 to L12, .043 L16, .115 L18, .372 L20, .648 L22, .919 L24, 1.0 by L34. corrupt->clean mirrors it.
+   -> The decision lives at the fingertip/hand image tokens up to ~L18, then moves to the text prefix L18-24.
+   Object-region patches carry ~0: no evidence that the gesture is written into the target object's tokens (Q1:
+   no object-position ID at image positions). Caveat: causal raster order, so objects earlier than the hand can't
+   attend to it. The window matches ReFT (image edits work <=L17, nothing works at L22+) and the tag probe flip at L22.
+   MULTICHOICE (n-way over all scene objects; target/tip-nearest/other). Base 8B photo nway foil_side
+   .032/.786/.182 (rank 3.61), fsw .052/.653/.296; far .203/.553; arrow foil_side .021/.837.
+   -> Open-ended, base picks the object nearest the tip, not the one pointed at (strongest Q3 evidence so far).
+   dir8k LoRA photo nway foil_side .431/.014/.556, fsw .477/.012/.511, far .602/.219.
+   -> The LoRA removes the nearest-tip choice but reaches the target only ~45-60%; "other" absorbs the rest. In open
+   choice it behaves partly as "not the nearest", not as full ray-following. Free-format parse caveat (synonyms count
+   as other). The adapters' direction learning should be tested n-way, not only 2-way.
+   y8_dir8k_r0 9023084: lang_mask acc .751 (n 1251); r2 with dir8k R0 pending.
+   Queue: rp arrow 9023079 and mcD8 arrow 9023083 qw; 8995769-71 and 8995777 qw; 9023075-77 hqw.
+   ru_* 9024989-92 (patchscopes) were released to qw by someone other than this session or the SCC session.

@@ -33,7 +33,8 @@ class LoReFT(nn.Module):
             raise ValueError(f"rank ({rank}) must not exceed hidden size ({d})")
         self.R = nn.Parameter(torch.empty(rank, d, dtype=torch.float32))
         nn.init.orthogonal_(self.R)
-        parametrizations.orthogonal(self, "R")
+        # use_trivialization=False: the default keeps a d x d fp32 "base" buffer per block (64 MB at d=4096).
+        parametrizations.orthogonal(self, "R", use_trivialization=False)
         # W = R and b = 0 make the initial intervention exactly the identity.
         self.W = nn.Parameter(self.R.detach().clone())
         self.b = nn.Parameter(torch.zeros(rank, dtype=torch.float32))
@@ -61,11 +62,14 @@ def _csv(s):
     return [x for x in s.split(",") if x]
 
 
-def _text_positions(enc):
-    """Every non-image token, including chat/prompt tokens before the image span."""
+def _text_positions(enc, scope="all"):
+    """Non-image tokens. scope=all: every one, including the chat/system tokens before the image span
+    (which hold attention-sink massive activations). scope=after_image: only the query and answer prefix."""
     all_pos = torch.arange(enc.seq_len)
     keep = torch.ones(enc.seq_len, dtype=torch.bool)
     keep[enc.image_pos] = False
+    if scope == "after_image":
+        keep[: int(torch.as_tensor(enc.image_pos).max()) + 1] = False
     return all_pos[keep]
 
 
@@ -80,7 +84,7 @@ def reft_hooks(vlm, bank, enc, enabled=True):
     if not enabled:
         yield
         return
-    positions = {"image": enc.image_pos, "text": _text_positions(enc)}
+    positions = {"image": enc.image_pos, "text": _text_positions(enc, getattr(bank, "text_scope", "all"))}
     routes = ["image", "text"] if bank.pos == "both" else [bank.pos]
     handles = []
 
@@ -133,6 +137,9 @@ def main():
     p.add_argument("--reft_layers", default="12-21", help="resid_pre layers, e.g. 12-21")
     p.add_argument("--reft_pos", choices=("image", "text", "both"), default="both")
     p.add_argument("--share_pos", action="store_true", help="share each layer's map across image and text positions")
+    p.add_argument("--text_scope", choices=("all", "after_image"), default="all",
+                   help="text positions to edit: all non-image tokens, or only those after the image")
+    p.add_argument("--diag", action="store_true", help="print residual norms and bank grad norm for the first updates")
     p.add_argument("--load", default="", help="saved reft.pt to load")
     p.add_argument("--eval_only", action="store_true")
     args = p.parse_args()
@@ -161,12 +168,15 @@ def main():
         reft_layers = list(saved["layers"])
         pos, rank, d = saved["pos"], saved["rank"], saved["d"]
         bank = ReFTBank(reft_layers, pos, rank, d, saved.get("share_pos", False))
-        bank.load_state_dict(saved["state_dict"])
+        sd = {k: v for k, v in saved["state_dict"].items() if not k.endswith(".base")}  # old trivialization buffers
+        bank.load_state_dict(sd)
+        bank.text_scope = saved.get("text_scope", "all")
     else:
         reft_layers = parse_layers(args.reft_layers, vlm.n_layers)
         if not reft_layers or min(reft_layers) < 0 or max(reft_layers) >= vlm.n_layers:
             p.error(f"--reft_layers must be within 0-{vlm.n_layers - 1}")
         bank = ReFTBank(reft_layers, args.reft_pos, args.rank, vlm.d_model, args.share_pos)
+        bank.text_scope = args.text_scope
     bank.to(vlm.device)
     params = list(bank.parameters())
     print(f"LoReFT: layers {reft_layers[0]}-{reft_layers[-1]} ({len(reft_layers)}), pos={bank.pos}, "
@@ -262,6 +272,24 @@ def main():
             pose = G.foil_side_pose(sc, t, f, args.kang_obj_dir, args.hand_dir)
         enc = vlm.encode(G.render(sc, origin, t, cue, args.kang_obj_dir, args.hand_dir, reach=reach, pose=pose),
                          G.QUERY.format(cue=cw, first=first, second=second), prefix=G.PREFIX.format(cue=cw))
+        if args.diag and step < 2:
+            norms = {}
+            def _probe(layer):
+                def f(module, a, kw):
+                    hs = (a[0] if a else kw["hidden_states"])[0].float().norm(dim=-1)
+                    tp = _text_positions(enc, bank.text_scope).to(hs.device)
+                    norms[layer] = {"img_med": float(hs[enc.image_pos].median()), "txt_med": float(hs[tp].median()),
+                                    "txt_max": float(hs[tp].max()), "all_max": float(hs.max()),
+                                    "argmax": int(hs.argmax())}
+                return f
+            hh = [vlm._module(L).register_forward_pre_hook(_probe(L), with_kwargs=True) for L in reft_layers[:1] + reft_layers[-1:]]
+            with torch.no_grad():
+                vlm.model(**enc.inputs, use_cache=False, logits_to_keep=1)
+            for h_ in hh:
+                h_.remove()
+            print({"resid_norms": norms, "image_span": [int(torch.as_tensor(enc.image_pos).min()),
+                                                        int(torch.as_tensor(enc.image_pos).max())],
+                   "seq_len": enc.seq_len}, flush=True)
         with torch.enable_grad(), reft_hooks(vlm, bank, enc):
             out = vlm.model(**enc.inputs, use_cache=False, logits_to_keep=1)
             lg = out.logits[0, -1].float()
@@ -270,7 +298,13 @@ def main():
         run_loss.append(float(loss))
         run_acc.append(float(lg[first_tok[T]] > lg[first_tok[F]]))
         if (step + 1) % args.accum == 0:
-            torch.nn.utils.clip_grad_norm_(params, 1.0)
+            gnorm = torch.nn.utils.clip_grad_norm_(params, 1.0)
+            if args.diag and step < 20 * args.accum:
+                with torch.no_grad():
+                    W0 = bank.block(reft_layers[0], "shared" if bank.share_pos else
+                                    ("text" if bank.pos != "image" else "image"))
+                    print({"upd": (step + 1) // args.accum, "loss": round(float(loss), 4), "grad_norm": float(gnorm),
+                           "W_minus_R": float((W0.W - W0.R).norm()), "b": float(W0.b.norm())}, flush=True)
             opt.step()
             sched.step()
             opt.zero_grad(set_to_none=True)
@@ -284,7 +318,8 @@ def main():
             save_json(log, os.path.join(od, "train_log.json"))
     vlm.model.eval()
     torch.save({"state_dict": bank.cpu().state_dict(), "layers": reft_layers, "pos": bank.pos,
-                "rank": bank.rank, "d": bank.d, "share_pos": bank.share_pos}, os.path.join(od, "reft.pt"))
+                "rank": bank.rank, "d": bank.d, "share_pos": bank.share_pos, "text_scope": bank.text_scope},
+               os.path.join(od, "reft.pt"))
     bank.to(vlm.device)
     _, res["after"] = evaluate("after")
     res["train_log"] = log

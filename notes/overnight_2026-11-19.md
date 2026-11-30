@@ -820,3 +820,16 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    F1 (FIXED: rank 4, both, L12-21, 8k) 9026123: photo .987-.994, cartoon ~1.0, arrow far .975 foil .884 fsw .929.
    SUMMARY arrow foil / fsw (cue never trained): F2 r1 both .93/.96 | F3 text .93/.98 | F1 r4 both .88/.93 |
    F6 L12-17 .81/.85 | F4 image .66/.70 | LoRA 8B dir8k .865 foil. All F-runs ~perfect on photo/cartoon.
+
+## REAL PHOTOS with the rank-1 ReFT (F2) -- YouRefIt R1, 1000 pairs (9026353; r2 on base R0 rows)
+   acc .726 -> .743; pair_follows_cue .824 -> .870; person-masked acc .595 -> .560 (less prior-driven).
+   2x2 acc (wrist-nearest x arm-angle-nearest), base -> F2:
+     dist=target, angle=target  .777 -> .719      dist=target, angle=other .831 -> .616
+     dist=other,  angle=target  .607 -> .787  <-  dist=other,  angle=other .722 -> .817
+   standardised logistic: edge-distance diff +.474 [.31,.65] -> -.313 [-.49,-.15];
+                          arm-angle diff     +.009 [-.10,.14] -> +.334 [.20,.50]
+-> A rank-1 edit learned ONLY on synthetic composites, with a different prompt format, changes the decision rule
+   on real photos: arm direction goes from no effect to a significant predictor, and the key "hand near the other
+   object but arm points at the target" cell rises .61 -> .79. It OVERCORRECTS: the distance coefficient turns
+   negative (some anti-proximity), so overall acc only +1.7 pts (in real photos the nearest object is often right).
+   Caveats: arm ray = elbow->wrist keypoints (noisy finger proxy); prompt mismatch (forced prefix vs A/B).

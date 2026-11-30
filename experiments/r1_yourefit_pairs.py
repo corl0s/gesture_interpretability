@@ -35,8 +35,11 @@ def main():
     p.add_argument("--max_side", type=int, default=1024)
     p.add_argument("--people", default="")
     p.add_argument("--lora", default="", help="lora.pt from b4_finetune")
+    p.add_argument("--reft", default="", help="reft.pt from b4_reft (applied at image / after-image text positions)")
     p.add_argument("--out_tag", default="", help="suffix for output filenames (e.g. _dir8k)")
     args = p.parse_args()
+    if args.lora and args.reft:
+        p.error("use --lora or --reft, not both")
     people = json.load(open(args.people)) if args.people and os.path.exists(args.people) else {}
 
     vlm = load_vlm(args)
@@ -48,6 +51,15 @@ def main():
             m.A.data.copy_(A.to(m.A.device))
             m.B.data.copy_(B.to(m.B.device))
         print(f"loaded LoRA {args.lora}: {len(mods)} modules")
+    bank = None
+    if args.reft:
+        from b4_reft import ReFTBank, reft_hooks
+        saved = torch.load(args.reft, map_location="cpu", weights_only=False)
+        bank = ReFTBank(saved["layers"], saved["pos"], saved["rank"], saved["d"], saved.get("share_pos", False))
+        bank.load_state_dict({k: v for k, v in saved["state_dict"].items() if not k.endswith(".base")})
+        bank.text_scope = saved.get("text_scope", "all")
+        bank.to(vlm.device).eval()
+        print(f"loaded ReFT {args.reft}: layers {bank.layers}, pos {bank.pos}, rank {bank.rank}, scope {bank.text_scope}")
     vlm.answer_aliases = {}
     vlm.check_answer_vocab(["A", "B"])
     od = out_dir(args, "r1_yourefit")
@@ -56,7 +68,12 @@ def main():
     rng = random.Random(args.seed + 7)
 
     def ld(img, q, correct):
-        lg = vlm.forward(vlm.encode(img, q))
+        enc = vlm.encode(img, q)
+        if bank is None:
+            lg = vlm.forward(enc)
+        else:
+            with torch.no_grad(), reft_hooks(vlm, bank, enc):
+                lg = vlm.forward(enc)
         other = "B" if correct == "A" else "A"
         return vlm.answer_logprob(lg, correct) - vlm.answer_logprob(lg, other)
 

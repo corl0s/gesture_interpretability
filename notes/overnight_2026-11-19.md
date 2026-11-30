@@ -712,3 +712,17 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    elbow->wrist keypoint ray (Keypoint R-CNN, 2-D), a noisy proxy for the finger direction; "angle has no
    effect" (and angle_other > angle_target) may partly be measurement noise. The distance effect is robust
    to that. Pending: same analysis with the direction LoRA (9023084/85).
+
+## SCC queue 2026-11-30: jobs sat qw for hours. Cause: negative qsub -p (-20..-200) used for ordering;
+   ppri<0 ranks behind ~2.7k ppri-0 jobs. qalter -p 0 is denied for non-operators (users can only lower).
+   Memory requests cut 80G->48G (A40/L40S/A6000 eligible) and h_rt cut on inference jobs; then the
+   3 highest-ppri jobs started 00:40. Fix for future: never use negative -p; order with -hold_jid.
+   Dry-run resubmit script on SCC: jobs/resubmit_p0_20261130.sh (not run).
+
+## LoReFT R2 (rank 1, L12-21, image+text, 4k samples, lr 1e-3) 9023073 -- FAILED TO LEARN
+   train acc .53 -> .47, loss plateau ~.73 (ln2 = .693). After: every cond/cue at chance
+   (photo far .502, foil_side .523, near .501, touch .496; arrow .48), median LD ~0.
+   NB it moved base far .576 -> .50 and foil_side .08 -> .52: the edit flattens both choices
+   (hedging optimum), it does not encode direction. Read as: direction is not a rank-1 residual
+   edit at L12-21 -- PENDING R1 (rank 4) as the sanity check that the ReFT code can learn at all.
+   reft.pt is 1.34 GB (~20 d x d fp32 buffers from the orthogonal parametrization); harmless, fix later.

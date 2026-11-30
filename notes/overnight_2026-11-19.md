@@ -694,3 +694,21 @@ Open: LoRA layer localisation (queued), 7B tag probe / ray sweep / fine-tune, re
    LoReFT R1-R6 9023072-77; regionpatch photo 9023078, arrow 9023079; multichoice smoke 9023067, base
    9023080/81 (held), D8 9023082/83 (held); YouRefIt dir8k r0/r1 9023084/85. r2_proximity step 0 failed on a
    zero-length arm ray -> fixed 2f00f73 (patch 14).
+
+## REAL PHOTOS: YouRefIt wrist proximity vs arm direction, base 8B (r2_proximity on existing R0/R1; patch 14)
+R1 (1000 same-scene pairs, 2-choice, 1999 frames with an arm ray), acc [95% scene bootstrap]:
+  nearest-to-wrist = target, arm-angle nearest = target   n=668  .777 [.725,.823]
+  nearest-to-wrist = target, angle says other             n=331  .831 [.783,.873]
+  nearest-to-wrist = other,  angle says target            n=568  .607 [.552,.663]   <- real-photo "foil_side"
+  nearest-to-wrist = other,  angle says other             n=432  .722 [.654,.789]
+  distance_target .795 vs distance_other .657;  angle_target .699 vs angle_other .769
+  standardised logistic: edge-distance diff 0.474 [0.312,0.650]; angle diff 0.009 [-0.097,0.144]
+R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .266; 913 wrong points:
+  .926 land closer to the wrist than the target; .859 fall SHORT of the target along the arm ray
+  (projection -152 px); wrist->pred 439 vs wrist->target 598. With the sentence ("both"): hit .771; wrong
+  points still .725 closer to the wrist, .688 short.
+-> The proximity shortcut holds on real photos: choices follow which object is nearest the hand (coef .47),
+   and grounding errors land between the hand and the target. CAVEAT: the arm direction here is the
+   elbow->wrist keypoint ray (Keypoint R-CNN, 2-D), a noisy proxy for the finger direction; "angle has no
+   effect" (and angle_other > angle_target) may partly be measurement noise. The distance effect is robust
+   to that. Pending: same analysis with the direction LoRA (9023084/85).

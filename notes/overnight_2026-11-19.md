@@ -784,3 +784,11 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    R3 OLD code (rank 4, text, scope all incl. sink, 4k) 9023074: photo far .615 foil .875 fsw .810 but near .460
    touch .324 (same on cartoon/arrow) -> learned "avoid the object next to the hand" (anti-proximity), the same
    wrong shortcut as the undertrained 7B LoRA. Not direction. Superseded by F3.
+   F2 (FIXED: rank 1, lr 1e-3, after_image, L12-21, both, 8k) 9026124 -- RANK 1 SUFFICES:
+   train acc .55 -> .95 by 2k, ~1.0 after. photo far .993 foil .994 near 1.000 touch .978 fsw .992 (held-out = seen);
+   cartoon .98-.997; ARROW far .956 foil .934 near .946 touch .920 fsw .960 (arrow never trained);
+   pick-first .515. reft.pt 676 KB.
+-> 20 rank-1 input-dependent edits (10 layers x image/text) fix direction for all cues, BETTER cue transfer than
+   any LoRA (8B dir8k arrow foil .865; 7B .70) or image-only D4 (.48). Earlier "rank 1 cannot" (R2) was the sink bug.
+   Contrast with transplant (fixed mean delta) which failed: the fix must be input-conditioned, but is very low-dim.
+   NEXT: what do the learned R directions read (geometry probe); does it transfer to YouRefIt (needs --reft in r0/r1).

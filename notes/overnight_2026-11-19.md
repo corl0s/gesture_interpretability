@@ -843,3 +843,7 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    I6 (rank 4, IMAGE, L22-29, 200 upd) 9026153: no learning (photo .44-.55, train ~.5). -> by L22 the answer no longer
    reads the image tokens; image-route edits must land by ~L12-17. Fits the readout fix sitting on text tokens L18-21.
    YouRefIt R1 transfer queued: F4 9026716, F3 9026717, F5 9026718. LoRA dir8k r0/r1 (9023084/85) started.
+   I5 (rank 4, IMAGE, L18-21, 200 upd) 9026152: photo foil .97 fsw .93 but far .60 near .59 touch .58 -> the
+   anti-proximity shortcut again (as L4-11), not direction. Image-only sweep at 200 upd: ONLY L12-14 learns balanced
+   direction (.76-.87); L4-11 and L18-21 learn "avoid the near object"; L22-29 nothing; full L12-21 .96.
+   (Reading "foil_side high, near low" as a separate foil-rejection component is not supported -- it is the shortcut.)

@@ -36,6 +36,10 @@ def main():
     p.add_argument("--people", default="")
     p.add_argument("--lora", default="", help="lora.pt from b4_finetune")
     p.add_argument("--reft", default="", help="reft.pt from b4_reft (applied at image / after-image text positions)")
+    p.add_argument("--prompt", choices=("ab", "gesture"), default="ab",
+                   help="ab: lettered choice; gesture: the synthetic-training wording 'Is the hand pointing at the X or "
+                        "the Y?' + forced prefix 'The hand is pointing at the', scored by first-token LD (full-name "
+                        "logprob sum when both names share a first token)")
     p.add_argument("--out_tag", default="", help="suffix for output filenames (e.g. _dir8k)")
     args = p.parse_args()
     if args.lora and args.reft:
@@ -61,27 +65,53 @@ def main():
         bank.to(vlm.device).eval()
         print(f"loaded ReFT {args.reft}: layers {bank.layers}, pos {bank.pos}, rank {bank.rank}, scope {bank.text_scope}")
     vlm.answer_aliases = {}
-    vlm.check_answer_vocab(["A", "B"])
+    if args.prompt == "ab":
+        vlm.check_answer_vocab(["A", "B"])
     od = out_dir(args, "r1_yourefit")
     yr = YouRefIt(args.zip)
     pairs = sample(same_scene_pairs(yr.refs(args.split)), args.n or None, args.seed)
     rng = random.Random(args.seed + 7)
 
+    def run(enc, all_logits=False):
+        kw = {} if all_logits else {"logits_to_keep": 1}
+        with torch.no_grad():
+            if bank is None:
+                return vlm.model(**enc.inputs, use_cache=False, **kw).logits[0].float()
+            with reft_hooks(vlm, bank, enc):
+                return vlm.model(**enc.inputs, use_cache=False, **kw).logits[0].float()
+
+    GPREFIX = "The hand is pointing at the"
+
+    def name_score(img, q, name):
+        ids = vlm.tok.encode(" " + name, add_special_tokens=False)
+        lg = run(vlm.encode(img, q, prefix=GPREFIX + " " + name), all_logits=True)
+        lp = torch.log_softmax(lg[-len(ids) - 1:-1], -1)
+        return float(lp[torch.arange(len(ids), device=lp.device), torch.tensor(ids, device=lp.device)].sum())
+
     def ld(img, q, correct):
-        enc = vlm.encode(img, q)
-        if bank is None:
-            lg = vlm.forward(enc)
-        else:
-            with torch.no_grad(), reft_hooks(vlm, bank, enc):
-                lg = vlm.forward(enc)
-        other = "B" if correct == "A" else "A"
-        return vlm.answer_logprob(lg, correct) - vlm.answer_logprob(lg, other)
+        """correct: a letter (ab) or (correct_name, other_name) (gesture)."""
+        if args.prompt == "ab":
+            lg = run(vlm.encode(img, q))[-1]
+            other = "B" if correct == "A" else "A"
+            return vlm.answer_logprob(lg, correct) - vlm.answer_logprob(lg, other)
+        c, o = correct
+        tc = vlm.tok.encode(" " + c, add_special_tokens=False)[0]
+        to = vlm.tok.encode(" " + o, add_special_tokens=False)[0]
+        if tc != to:  # the training regime: last position of the forced prefix
+            lp = torch.log_softmax(run(vlm.encode(img, q, prefix=GPREFIX))[-1], -1)
+            return float(lp[tc] - lp[to])
+        return name_score(img, q, c) - name_score(img, q, o)
 
     rows = []
     for k, (a, b) in enumerate(tqdm(pairs, desc="R1")):
         a_first = rng.random() < 0.5
-        q = Q.format(A=a.target if a_first else b.target, B=b.target if a_first else a.target)
-        let_a, let_b = ("A", "B") if a_first else ("B", "A")
+        if args.prompt == "ab":
+            q = Q.format(A=a.target if a_first else b.target, B=b.target if a_first else a.target)
+            let_a, let_b = ("A", "B") if a_first else ("B", "A")
+        else:
+            first, second = (a.target, b.target) if a_first else (b.target, a.target)
+            q = f"Is the hand pointing at the {first} or the {second}?"
+            let_a, let_b = (a.target, b.target), (b.target, a.target)
         ix, sx = yr.image(a, args.max_side)
         iy, sy = yr.image(b, args.max_side)
         row = {"pair": k, "scene": a.scene, "id_x": a.id, "id_y": b.id, "target_x": a.target, "target_y": b.target,

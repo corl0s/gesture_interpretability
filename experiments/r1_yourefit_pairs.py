@@ -12,6 +12,7 @@ Evidence: behavioural.
 import json
 import os
 import random
+import re
 import sys
 
 import torch
@@ -109,9 +110,11 @@ def main():
             q = Q.format(A=a.target if a_first else b.target, B=b.target if a_first else a.target)
             let_a, let_b = ("A", "B") if a_first else ("B", "A")
         else:
-            first, second = (a.target, b.target) if a_first else (b.target, a.target)
+            # YouRefIt targets carry articles/capitals ("a book", "the Chair"); the template already says "the".
+            na, nb = (re.sub(r"(?i)^(a|an|the)\s+", "", t.strip()).lower() for t in (a.target, b.target))
+            first, second = (na, nb) if a_first else (nb, na)
             q = f"Is the hand pointing at the {first} or the {second}?"
-            let_a, let_b = (a.target, b.target), (b.target, a.target)
+            let_a, let_b = (na, nb), (nb, na)
         ix, sx = yr.image(a, args.max_side)
         iy, sy = yr.image(b, args.max_side)
         row = {"pair": k, "scene": a.scene, "id_x": a.id, "id_y": b.id, "target_x": a.target, "target_y": b.target,

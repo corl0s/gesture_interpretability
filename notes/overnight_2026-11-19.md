@@ -771,3 +771,13 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    DIAG D1 (lr 1e-4, scope ALL) 9026022: photo ~chance (.50-.55); grad norm 2-2.5x D3's (sink in route).
    D1 vs D3 is weak (both slow at 1e-4); the decisive contrast is R1 (1e-3, all: fails) vs D2 (1e-3, after_image: learns).
    RERUN submitted: F1-F6 = R1-R6 with --text_scope after_image, lr 1e-3, 8000 samples. R4-R6 (9023075-77) superseded, held.
+   DIAG D4 (rank 4, lr 1e-3, IMAGE positions only, L12-21, 200 upd) 9026025 -- STRONG:
+   train acc .56 -> .96 by 1600 samples; lowest grad norms of the four.
+   photo far .960 foil .971 near .965 touch .964 fsw .970 (held-out hands .96-.98); cartoon .96-.98;
+   arrow far .905 foil .48 fsw .57 near/touch 1.0 (arrow not a training cue).
+-> A rank-4 edit confined to IMAGE tokens at L12-21 fixes direction for trained cues, keeps near/touch,
+   generalises to held-out hands and to the wider gap, in 200 updates. So the direction information is
+   available/repairable in a ~4-dim subspace of the image-token residual at mid layers (contrast: the LoRA's
+   llD analysis put its foil_side fix at text positions). Text route (D2) learns slower/worse.
+   Caveat: foil_side is a training condition; fsw and held-out hands are the generalisation tests.
+   Full-length F4 (9026126) + F2 rank-1 will tell how low the rank can go.

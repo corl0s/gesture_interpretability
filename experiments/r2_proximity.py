@@ -143,6 +143,7 @@ def main():
     for row in r0_rows:
         cond, person = row.get("cond"), people.get(row.get("id"))
         if cond not in r0 or not person or not person.get("ray"): continue
+        if dist(person["ray"][0], person["ray"][1]) == 0: continue  # degenerate ray (elbow == wrist)
         ref = getref(row["id"]); target, ray, wrist = ref.bbox, person["ray"], person["ray"][1]
         point = row.get("point_px")
         # R0 stores coordinates in its resized image. Restore original-pixel coordinates for its ray/box.

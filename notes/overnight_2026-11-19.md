@@ -815,3 +815,5 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    F6 (FIXED: rank 4, both, L12-17 only, 8k) 9026128: slower start (train .50@1k, .95@4k); photo far .998 foil .994
    near .996 touch .949 fsw .987; cartoon ~1.0; arrow foil .809 fsw .847. -> L12-17 suffice for trained cues; arrow
    transfer sits between image-only (.66) and L12-21 both/text (.93): L18-21 adds part of the cue-general readout fix.
+   I4 (rank 4, image, L15-17, 200 upd) 9026151: photo far .63 foil .56 near .72 touch .84 fsw .57 (train .62).
+   -> weaker than L12-14 (.76-.87) at equal budget; image-route editability peaks at L12-14. (Short-budget caveat.)

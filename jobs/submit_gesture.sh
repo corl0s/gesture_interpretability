@@ -31,6 +31,11 @@
 #                                                        (lora_r8); needs QSUB_EXTRA="-l gpu_memory=80G" for 8B
 #   MODE=reft   bash jobs/submit_gesture.sh [model ...]  LoReFT residual intervention training/eval; RF_SAMPLES
 #                                                        (4000), RF_TAG (reft_r4), RF_NAME job suffix, RF_ARGS pass through
+#   MODE=regionpatch bash jobs/submit_gesture.sh [model ...] far -> foil_side activation patching by image region
+#                                                        (FOIL/TARGET/TIP/HAND/RANDOM) and text (prefix, names) per layer;
+#                                                        RP_ARGS, RP_NAME, RP_END (140)
+#   MODE=multichoice bash jobs/submit_gesture.sh [model ...] all-objects (n-way) and free-form answers per placement;
+#                                                        MC_ARGS (e.g. --lora ... --out_tag _dir8k), MC_NAME
 #   MODE=tagprobe bash jobs/submit_gesture.sh [model ...] read the name tag on far/near/touch/foil-side images
 #                                                        (both name orders), TP_LAYERS (20,22,24), scenes 100-160
 #   MODE=conflict bash jobs/submit_gesture.sh [model ...] hand-versus-dashed-line cue conflict, CF_ARGS pass through
@@ -117,6 +122,14 @@ for m in ${@:-qwen3vl-8b}; do
     sub ${t}_ft${FT_NAME:+_$FT_NAME} $m b4_finetune $COMMON --n_samples ${FT_SAMPLES:-4000} --tag ${FT_TAG:-lora_r8} ${FT_ARGS:-}
   elif [ "$MODE" = reft ]; then
     sub ${t}_reft${RF_NAME:+_$RF_NAME} $m b4_reft $COMMON --n_samples ${RF_SAMPLES:-4000} --tag ${RF_TAG:-reft_r4} ${RF_ARGS:-}
+  elif [ "$MODE" = regionpatch ]; then
+    for c in $(echo ${CUES:-photo} | tr , ' '); do
+      sub ${t}_rp${RP_NAME:-}_$c $m b3_region_patch $COMMON --cue $c --scene_start 100 --scene_end ${RP_END:-140} ${RP_ARGS:-}
+    done
+  elif [ "$MODE" = multichoice ]; then
+    for c in $(echo ${CUES:-photo,arrow} | tr , ' '); do
+      sub ${t}_mc${MC_NAME:-}_$c $m b3_multichoice $COMMON --cue $c ${MC_ARGS:-}
+    done
   elif [ "$MODE" = tagprobe ]; then
     for c in $(echo ${CUES:-photo,cartoon,arrow} | tr , ' '); do
       sub ${t}_tp${TP_ARGS:+${TP_NAME:-R}}_$c $m b3_tag_probe $COMMON --cue $c --steer_dirs $OUT/$m/gesture_b2/name_tag_dirs.pt --layers ${TP_LAYERS:-20,22,24} ${TP_ARGS:-}

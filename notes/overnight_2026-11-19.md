@@ -902,3 +902,21 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    y8_dir8k_r0 9023084: lang_mask acc .751 (n 1251); r2 with dir8k R0 pending.
    Queue: rp arrow 9023079 and mcD8 arrow 9023083 qw; 8995769-71 and 8995777 qw; 9023075-77 hqw.
    ru_* 9024989-92 (patchscopes) were released to qw by someone other than this session or the SCC session.
+   R2 for the GESTURE-PROMPT runs (base R0; standardized logit edge / angle [95% CI]; cells dT&aT/dT&aO/dO&aT/dO&aO):
+   base +.455 [.32,.61] / -.027 [-.15,.11]   .757/.819/.583/.678
+   dir8k -.517 [-.75,-.29] / +.389 [.21,.61]   .695/.538/.817/.819
+   F2 (both r1) -.666 [-.85,-.51] / +.443 [.32,.59]   .642/.459/.836/.780
+   F5 (text L18-21) -.301 [-.47,-.15] / +.210 [.09,.35]   .669/.634/.732/.799
+   F3 (text L12-21) -.322 [-.53,-.12] / +.078 [-.07,.25] ns   .602/.580/.690/.782
+   F4 (image) +.152 [-.01,.31] / +.085 [-.04,.22] both ns   .759/.761/.694/.738
+   -> Under the matched prompt, the synthetic-trained edits flip real-photo choices from proximity to arm
+   direction: F2 (rank 1, image+text) and the dir8k LoRA are strongest. F5 now shows an angle effect (A/B +.01), so the
+   prompt mismatch hid it. F4 image-only is weak and prompt-sensitive (A/B -.06/+.19). F3 weakens under the matched
+   prompt (A/B -.27/+.26); unexplained, possibly the L12-17 text positions interact with the A/B tokens.
+   Accuracy stays flat because the edits gain where distance and angle disagree (dO&aT .58 -> .82-.84) but lose where
+   both point at the target (dT&aT .76 -> .64-.70): a trade, not a net gain. Suggests a direction readout weaker than the
+   base's proximity readout, combined with suppression of proximity.
+   dir8k with A/B prompt + dir8k R0: edge -.257 [-.42,-.10], angle +.337 [.20,.51]; cells .760/.662/.790/.840.
+   R0 (free pointing coordinate) dir8k vs base: gesture hit .225 vs .266, wrong-closer-to-wrist .854 vs .926, short of
+   target .889 vs .859; both-cue hit .735 vs .771. -> The 2-way naming LoRA does not transfer to coordinate output:
+   generated points still fall short along the arm, near the wrist (the proximity shortcut in another output format).

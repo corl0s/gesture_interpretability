@@ -676,3 +676,21 @@ Open: LoRA layer localisation (queued), 7B tag probe / ray sweep / fine-tune, re
   arrow: end nearest target .76-.79, nearest other .37-.40; full .658 < edge .703
 -> Replicates the 8B endpoint-proximity result on a second model family member: the model reads the drawn
    line's END POINT, not its direction.
+
+## 7B FAR-ONLY LoRA (8995831, lora_r8, 4k): train acc .515/.655/.815/.90
+  photo far .448 -> .853 (held-out .858); foil_side .205 -> .294; near .771 -> .887
+  cartoon far .437 -> .895, foil_side .157 -> .258; arrow far .535 -> .776, foil_side .161 -> .121
+-> Same as 8B: far-only training fixes far but leaves the proximity shortcut (foil_side ~.29). Near is kept
+   (unlike 7B ft_dir, which collapsed near/touch).
+## REACH ACROSS SCALE (Qwen3-VL 2B/4B/32B; acc; foil_side median LD)
+            far    near   touch  foil_side
+  2B photo  .536   .867   .957   .083 (-4.75)      2B arrow  .562 .960 .983 .159 (-12.8)
+  4B photo  .594   .894   .988   .041 (-16.1)      4B arrow  .659 .992 .999 .094 (-22.0)
+  8B photo  .576   .846   .965   .08-.09
+  32B photo .642   .927   .999   .030 (-10.6)
+-> Scale does not fix it: far rises slowly (.54 -> .64) while the fingertip-proximity pull gets STRONGER
+   (foil_side .08 -> .03). Order bias at 4B/32B photo (pick-first .66-.69; balanced acc ~1 pt lower).
+## SCC submitted 2026-11-29 (patches 12+13): 7B dir8k 9023068, dir8k lr2e-4 9023069; 8B tpD8 9023070/71;
+   LoReFT R1-R6 9023072-77; regionpatch photo 9023078, arrow 9023079; multichoice smoke 9023067, base
+   9023080/81 (held), D8 9023082/83 (held); YouRefIt dir8k r0/r1 9023084/85. r2_proximity step 0 failed on a
+   zero-length arm ray -> fixed 2f00f73 (patch 14).

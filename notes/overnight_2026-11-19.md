@@ -860,3 +860,11 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    CONFOUND: text-route edits act on the after-image tokens they were trained on (forced-prefix prompt); the YouRefIt
    R1 prompt is A/B with different tokens, so real-photo results under-test the text route. The arrow test used the
    training prompt. Fix if it matters: rerun YouRefIt R1 with the forced-prefix two-name prompt (as in training).
+   Real photos with TEXT-only L12-21 ReFT F3 (9026717, A/B prompt): acc .754; edge -.271 [-.44,-.12], angle +.261 [.12,.43].
+   A/B-prompt table edge/angle/acc: base +.47/.01/.726 | D4 +.31/.06/.752 | F5 (text L18-21) +.04/.01/.742 |
+   F4 (image) -.06/+.19/.753 | F3 (text L12-21) -.27/+.26/.754 | F2 (both r1) -.31/+.33/.743.
+-> Text-only edits with L12-17 included switch real-photo decisions to arm direction (F3 ~ F2) even under the
+   mismatched prompt; text L18-21 alone only removes the proximity bias. So on real photos, the arm-direction
+   readout needs the text positions at L12-17 (where they gather from the image), not just the late layers.
+   Overall acc gains stay small (+2-3 pts): the edits trade proximity for direction; real-photo proximity is often right.
+   Gesture-prompt rerun (patch 17) pending.

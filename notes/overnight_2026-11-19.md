@@ -817,3 +817,6 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    transfer sits between image-only (.66) and L12-21 both/text (.93): L18-21 adds part of the cue-general readout fix.
    I4 (rank 4, image, L15-17, 200 upd) 9026151: photo far .63 foil .56 near .72 touch .84 fsw .57 (train .62).
    -> weaker than L12-14 (.76-.87) at equal budget; image-route editability peaks at L12-14. (Short-budget caveat.)
+   F1 (FIXED: rank 4, both, L12-21, 8k) 9026123: photo .987-.994, cartoon ~1.0, arrow far .975 foil .884 fsw .929.
+   SUMMARY arrow foil / fsw (cue never trained): F2 r1 both .93/.96 | F3 text .93/.98 | F1 r4 both .88/.93 |
+   F6 L12-17 .81/.85 | F4 image .66/.70 | LoRA 8B dir8k .865 foil. All F-runs ~perfect on photo/cartoon.

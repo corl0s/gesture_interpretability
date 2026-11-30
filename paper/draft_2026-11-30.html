@@ -171,8 +171,10 @@ than the target is, and 86% fall short of the target along the arm.</li>
 <figure class="half">
 <img src="figs/fig6_multichoice.png" alt="Multichoice shares">
 <figcaption><b>Figure 2.</b> Share of n-way choices, tip next to the wrong object.
-The base model picks the fingertip&rsquo;s neighbour. The direction LoRA eliminates that choice but reaches the target
-in only 43% of cases, scattering the rest. Free-form scoring counts synonyms as &ldquo;other&rdquo;; rescoring is
+The base model picks the fingertip&rsquo;s neighbour. The direction LoRA (trained on hands only) largely removes that choice on
+both cues (photo .79 &rarr; .01, arrow .84 &rarr; .21) but reaches the target in only 43% (photo) and 25% (arrow) of
+cases. About half the answers go to other objects, so in open choice it acts partly as &ldquo;not the nearest&rdquo;
+rather than as ray-following. Free-form scoring counts synonyms as &ldquo;other&rdquo;; rescoring is
 pending.</figcaption>
 </figure>
 

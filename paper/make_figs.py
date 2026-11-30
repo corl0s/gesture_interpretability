@@ -101,14 +101,14 @@ ax.set_title("Arrow (never trained), tip next to wrong object. All runs >= .95 o
 save(fig, "fig5_transfer.png")
 
 # Fig 6: multichoice (n-way) foil_side
-fig, ax = plt.subplots(figsize=(4.4, 2.3))
-grp = ["base, photo", "base, arrow", "LoRA, photo"]
-tg, tn, ot = [.032, .021, .431], [.786, .837, .014], [.182, .142, .556]
+fig, ax = plt.subplots(figsize=(5.0, 2.3))
+grp = ["base, photo", "base, arrow", "LoRA, photo", "LoRA, arrow"]
+tg, tn, ot = [.032, .021, .431, .253], [.786, .837, .014, .209], [.182, .142, .556, .538]
 w = .26
-ax.bar([i - w for i in range(3)], tg, w * .92, color=B, label="pointed-at object")
-ax.bar(list(range(3)), tn, w * .92, color=O, label="object nearest fingertip")
-ax.bar([i + w for i in range(3)], ot, w * .92, color=G, label="other object")
-ax.set_xticks(list(range(3))); ax.set_xticklabels(grp); ax.set_ylim(0, 1); ax.set_ylabel("share of answers")
+ax.bar([i - w for i in range(4)], tg, w * .92, color=B, label="pointed-at object")
+ax.bar(list(range(4)), tn, w * .92, color=O, label="object nearest fingertip")
+ax.bar([i + w for i in range(4)], ot, w * .92, color=G, label="other object")
+ax.set_xticks(list(range(4))); ax.set_xticklabels(grp); ax.set_ylim(0, 1); ax.set_ylabel("share of answers")
 ax.set_title("All scene objects offered, tip next to wrong object", loc="left", fontsize=8.5)
 ax.legend(fontsize=6.8, loc="upper left", bbox_to_anchor=(1.0, 1.0))
 save(fig, "fig6_multichoice.png")

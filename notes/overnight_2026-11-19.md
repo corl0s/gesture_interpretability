@@ -922,3 +922,8 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    generated points still fall short along the arm, near the wrist (the proximity shortcut in another output format).
    RESUBMITTED at -p 0 (user qdel'd the negative-priority copies): rp_arrow 9036644, mcD8_arrow 9036645,
    32B reach 9036646, 7B amplify 9036647-49 (40G as originals; 32B 80G). R4-R6 cancelled, not resubmitted.
+   MULTICHOICE dir8k ARROW 9036645 (nway target/tipnear/other; base 9023081 -> D8):
+   foil_side .021/.837/.142 -> .253/.209/.538 | fsw .041/.818/.141 -> .381/.088/.532 | far .291/.650 -> .587/.398
+   (target when tip-nearest != target .126 -> .504) | near .961 -> .911 | touch .984 -> .897. Free: foil .024/.523 ->
+   .170/.182. -> As on photo: the LoRA removes most of the nearest-object pull on the untrained arrow too, but about half
+   goes to "other". In open choice it is partly "not the nearest", not full ray-following.

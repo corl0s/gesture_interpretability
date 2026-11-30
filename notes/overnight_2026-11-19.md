@@ -792,3 +792,9 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    any LoRA (8B dir8k arrow foil .865; 7B .70) or image-only D4 (.48). Earlier "rank 1 cannot" (R2) was the sink bug.
    Contrast with transplant (fixed mean delta) which failed: the fix must be input-conditioned, but is very low-dim.
    NEXT: what do the learned R directions read (geometry probe); does it transfer to YouRefIt (needs --reft in r0/r1).
+   F3 (FIXED: rank 4, TEXT only, after_image ~24 tokens, L12-21, 8k) 9026125: photo far .979 foil .997 near .984
+   touch .973 fsw .997 (held-out ~= seen); cartoon .99-1.0; arrow far .91 foil .93 near .84 touch .76 fsw .98.
+-> Editing ONLY the query/answer-prefix tokens (image tokens untouched) also solves direction. With D4 (image only
+   also solves photo/cartoon) => the direction info is already in the image-token residuals and is readable by the
+   text positions; the base model's failure is in how the readout uses it, not in missing visual information.
+   Old scope-all text run (sink included) learned anti-proximity instead -- the sink was the whole difference.

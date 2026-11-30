@@ -812,3 +812,6 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    (foil .66, same as the LoRAs); text-route edits (F2 .93 / F3 .93 arrow foil) transfer across cues.
    Reading: the image edit is cue-specific (re-encodes hand pixels; trained on photo+cartoon only), the readout
    edit at the query/answer tokens is cue-general ("use the direction, not the nearest object").
+   F6 (FIXED: rank 4, both, L12-17 only, 8k) 9026128: slower start (train .50@1k, .95@4k); photo far .998 foil .994
+   near .996 touch .949 fsw .987; cartoon ~1.0; arrow foil .809 fsw .847. -> L12-17 suffice for trained cues; arrow
+   transfer sits between image-only (.66) and L12-21 both/text (.93): L18-21 adds part of the cue-general readout fix.

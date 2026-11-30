@@ -868,3 +868,7 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    readout needs the text positions at L12-17 (where they gather from the image), not just the late layers.
    Overall acc gains stay small (+2-3 pts): the edits trade proximity for direction; real-photo proximity is often right.
    Gesture-prompt rerun (patch 17) pending.
+   GESTURE-PROMPT real photos (patch 17+18; "Is the hand pointing at the X or the Y?" + forced prefix, names
+   article-stripped/lowercased; 2/1000 first-token collisions). Base 9026818: acc .701, pair_follows .812;
+   edge +.455 [.32,.61], angle -.027 [-.15,.11]; key cell dist=other&angle=target .583.
+   -> proximity shortcut is prompt-independent (A/B base +.47/.01). Adapter runs 9026819-23 pending.

@@ -801,3 +801,6 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    I1 (rank 1, IMAGE only, L12-21, 200 upd) 9026148: train ~.58 at end; photo far .58 foil .53 near .66 touch .74.
    INCONCLUSIVE (budget): F2 rank 1 was also only .55 at 1000 samples and solved it by 2000. Need an 8k image-only
    rank-1 run before claiming "image route needs rank > 1".
+   I2 (rank 4, image, L4-11, 200 upd) 9026149: photo far .56 foil .86 fsw .85 near .54 touch .64; arrow foil .52.
+   -> early layers at this budget learn the anti-proximity shortcut (foil high, near/far ~chance), not direction;
+   L12-21 (D4) gets real direction in the same budget. Still rising at the end, so "slower" not "cannot".

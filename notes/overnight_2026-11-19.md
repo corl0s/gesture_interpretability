@@ -726,3 +726,15 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    (hedging optimum), it does not encode direction. Read as: direction is not a rank-1 residual
    edit at L12-21 -- PENDING R1 (rank 4) as the sanity check that the ReFT code can learn at all.
    reft.pt is 1.34 GB (~20 d x d fp32 buffers from the orthogonal parametrization); harmless, fix later.
+
+## Tag probe with lora_dir8k, photo (9023070; gesture_tagprobe/photo_rays_ft_dir8k.json)
+   tag_acc L16/L18/L20/L22/L24 (behaviour):
+     far        .55 .58 .60 | .98 .96   (.987)      foil_side  .39 .29 .02 | .91 .65   (.994)
+     near       .69 .76 .94 | .98 .99   (.980)      touch      .81 .88 .98 | .96 .98   (.952)
+     ray_wrong  .33 .33 .41 | .86 .81   (.909)
+   tag_mean jumps at L22 (far 6.7 -> 218; foil_side -41 -> 104).
+-> REPLICATES the 4k-adapter result with a better-trained adapter: through L20 the tag still points at the
+   FOIL on foil_side (.02); the correct tag appears abruptly at L22 with a ~30x larger tag projection. The
+   adapter does not remove the mid-layer proximity code; it overwrites it late. On foil_side the tag fades
+   again by L24 (.65) while behaviour stays .99, so the answer is not carried by the tag alone (consistent
+   with the tag being a minor causal route).

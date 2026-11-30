@@ -806,3 +806,9 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    L12-21 (D4) gets real direction in the same budget. Still rising at the end, so "slower" not "cannot".
    I3 (rank 4, image, L12-14 only, 200 upd) 9026150: photo far .79 foil .76 near .82 touch .87 fsw .82 (balanced,
    still rising; train .83); arrow foil .36. -> 3 layers at L12-14 already give real direction (no anti-proximity skew).
+   F4 (FIXED: rank 4, IMAGE only, L12-21, 8k) 9026126: photo far .998 foil .999 near .998 touch .993 fsw .994
+   (held-out .989-.997); cartoon .99-1.0; ARROW far .970 foil .664 fsw .699 near/touch 1.0.
+-> DISSOCIATION: image-route edits fix the trained (hand) cues perfectly but transfer to arrows only partially
+   (foil .66, same as the LoRAs); text-route edits (F2 .93 / F3 .93 arrow foil) transfer across cues.
+   Reading: the image edit is cue-specific (re-encodes hand pixels; trained on photo+cartoon only), the readout
+   edit at the query/answer tokens is cue-general ("use the direction, not the nearest object").

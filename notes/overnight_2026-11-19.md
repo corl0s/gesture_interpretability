@@ -847,3 +847,8 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    anti-proximity shortcut again (as L4-11), not direction. Image-only sweep at 200 upd: ONLY L12-14 learns balanced
    direction (.76-.87); L4-11 and L18-21 learn "avoid the near object"; L22-29 nothing; full L12-21 .96.
    (Reading "foil_side high, near low" as a separate foil-rejection component is not supported -- it is the shortcut.)
+   Real photos with full IMAGE-only ReFT F4 (9026716): acc .753; 2x2 all cells .74-.79 (dist=other&angle=target .739);
+   logistic edge -.059 [-.22,.10] (proximity bias GONE), angle +.192 [.07,.32] (significant).
+   CORRECTION to the D4 reading above: with full training the image route also removes the proximity bias on real
+   photos and adds an arm-direction effect. Graded, not all-or-none: edge/angle base +.47/.01 | D4 +.31/.06 |
+   F4 -.06/+.19 | F2 -.31/+.33. Image+text (F2) strongest; arrows show the larger image-vs-text gap.

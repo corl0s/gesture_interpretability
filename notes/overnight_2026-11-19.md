@@ -840,3 +840,6 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    F5 (rank 4, TEXT only, L18-21, 8k) 9026127: photo .957-.986, cartoon .98-.99, arrow foil .875 fsw .926.
    -> 4 text layers at L18-21 nearly match text L12-21 (F3) and keep cue transfer: the readout fix lives at L18-21
    on the query/answer tokens (where the tag flips at L22 in the LoRA probe).
+   I6 (rank 4, IMAGE, L22-29, 200 upd) 9026153: no learning (photo .44-.55, train ~.5). -> by L22 the answer no longer
+   reads the image tokens; image-route edits must land by ~L12-17. Fits the readout fix sitting on text tokens L18-21.
+   YouRefIt R1 transfer queued: F4 9026716, F3 9026717, F5 9026718. LoRA dir8k r0/r1 (9023084/85) started.

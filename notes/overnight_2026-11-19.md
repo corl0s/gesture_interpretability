@@ -852,3 +852,5 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    CORRECTION to the D4 reading above: with full training the image route also removes the proximity bias on real
    photos and adds an arm-direction effect. Graded, not all-or-none: edge/angle base +.47/.01 | D4 +.31/.06 |
    F4 -.06/+.19 | F2 -.31/+.33. Image+text (F2) strongest; arrows show the larger image-vs-text gap.
+   Real photos with LoRA lora_dir8k, R1 (9023085): acc .770 (base .726), both_correct .566, pair_follows_cue .873,
+   person-masked acc .560 / masked follows .564 (base .595/.692). Best real-photo acc so far. r2 pending R0 (9023084).

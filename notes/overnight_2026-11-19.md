@@ -765,3 +765,6 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    With it excluded ReFT learns: train acc .52 -> .67 (still rising); after-eval photo far .70 foil .64
    near .69 touch .77 fsw .71 (held-out hands no worse than seen); arrow foil .51, near/touch .98.
    reft.pt 2.6 MB. => R1/R2 failures were the sink, not a finding. Rerun the R-series with after_image.
+   DIAG D3 (lr 1e-4, after_image) 9026024: too slow at 200 upd (W-R .13 vs .69 for D2); train acc ~.56;
+   photo far .55 foil .50 near .56 touch .62; arrow foil .28. -> lr 1e-3 for the rerun. NB both D2/D3 pull
+   near/touch DOWN from base (.85/.97 -> D2 .69/.77) early in training; watch whether full-length runs recover it.

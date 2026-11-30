@@ -759,3 +759,9 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    Tag probe lora_dir8k, ARROW (9023071): same pattern. foil_side tag_acc L16/18/20/22/24 = .34/.20/.08/.84/.70
    (behav .871; mean L20 -75 -> L22 338); far .55/.62/.73/.96/.94 (behav .957). Tag projections 3-4x photo.
    -> Late (L22) overwrite of a mid-layer foil-aligned code holds for both cues.
+   DIAG D2 (rank 4, lr 1e-3, text_scope after_image, both; 1600 samples = 200 upd) 9026023 -- BUG CONFIRMED + FIXED:
+   resid norm at position 0 (first chat token, pre-image) = 13.7k (L12) / 14.1k (L21) vs median ~60-107
+   (image span 4-787, text after image 788-811). scope=all put this attention sink inside the text route.
+   With it excluded ReFT learns: train acc .52 -> .67 (still rising); after-eval photo far .70 foil .64
+   near .69 touch .77 fsw .71 (held-out hands no worse than seen); arrow foil .51, near/touch .98.
+   reft.pt 2.6 MB. => R1/R2 failures were the sink, not a finding. Rerun the R-series with after_image.

@@ -781,3 +781,6 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    llD analysis put its foil_side fix at text positions). Text route (D2) learns slower/worse.
    Caveat: foil_side is a training condition; fsw and held-out hands are the generalisation tests.
    Full-length F4 (9026126) + F2 rank-1 will tell how low the rank can go.
+   R3 OLD code (rank 4, text, scope all incl. sink, 4k) 9023074: photo far .615 foil .875 fsw .810 but near .460
+   touch .324 (same on cartoon/arrow) -> learned "avoid the object next to the hand" (anti-proximity), the same
+   wrong shortcut as the undertrained 7B LoRA. Not direction. Superseded by F3.

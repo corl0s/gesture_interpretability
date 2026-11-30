@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pointing at the Nearest Thing</title>
+<style>
+  @page { size: letter; margin: 0.8in 0.85in 0.85in 0.85in; }
+  :root { --ink:#191919; --sec:#555; --rule:#cfcfcf; --accent:#1f5fae; }
+  html { background:#fff; }
+  body { font-family: "Times New Roman", "Nimbus Roman", Georgia, serif; color:var(--ink); background:#fff;
+         font-size: 10.4pt; line-height: 1.38; margin: 0 auto; max-width: 7in; }
+  h1 { font-size: 17pt; text-align:center; margin: 0 0 4pt; line-height:1.2; }
+  .sub { text-align:center; font-size: 10pt; color:var(--sec); margin-bottom: 2pt; }
+  .draft { text-align:center; font-size: 8.5pt; color:#a33; letter-spacing:.04em; margin-bottom: 14pt; }
+  .abstract { margin: 0 0.35in 12pt; font-size: 9.8pt; }
+  .abstract b { display:block; text-align:center; margin-bottom:3pt; font-size:10.5pt; }
+  h2 { font-size: 12pt; margin: 14pt 0 4pt; }
+  h3 { font-size: 10.5pt; margin: 10pt 0 3pt; font-style: italic; font-weight: bold; }
+  p { margin: 0 0 6pt; text-align: justify; hyphens: auto; }
+  ul, ol { margin: 0 0 6pt 0; padding-left: 18pt; }
+  li { margin-bottom: 2pt; }
+  figure { margin: 8pt 0 10pt; page-break-inside: avoid; break-inside: avoid; text-align:center; }
+  figure img { max-width: 100%; }
+  figure.half img { max-width: 62%; }
+  figcaption { font-size: 8.8pt; text-align: justify; margin-top: 3pt; line-height:1.3; }
+  figcaption b { font-weight: bold; }
+  table { border-collapse: collapse; margin: 6pt auto 4pt; font-size: 8.8pt; page-break-inside: avoid; }
+  caption { caption-side: top; font-size: 8.8pt; text-align: justify; margin-bottom: 4pt; line-height:1.3; }
+  th, td { padding: 2pt 6pt; text-align: center; }
+  thead th { border-top: 1.2pt solid var(--ink); border-bottom: .6pt solid var(--ink); }
+  tbody tr:last-child td { border-bottom: 1.2pt solid var(--ink); }
+  td.l, th.l { text-align: left; }
+  .tw { page-break-inside: avoid; break-inside: avoid; margin-bottom: 8pt; }
+  .box { border: .7pt solid var(--rule); background:#fafafa; padding: 6pt 9pt; margin: 8pt 0; font-size: 9.6pt;
+         page-break-inside: avoid; }
+  .box p:last-child { margin-bottom: 0; }
+  .refs { font-size: 8.8pt; }
+  .refs li { margin-bottom: 3pt; }
+  .note { color: var(--sec); font-size: 8.8pt; }
+  .q { font-weight: bold; color: var(--accent); }
+  code { font-family: Consolas, monospace; font-size: 8.8pt; }
+</style>
+</head>
+<body>
+
+<h1>Pointing at the Nearest Thing:<br>How Vision-Language Models Misread Gestures, and a Rank-1 Repair</h1>
+<div class="sub">Vishnuram A.V. &middot; Boston University</div>
+<div class="draft">INTERNAL WORKING DRAFT &middot; 30 NOVEMBER 2026 &middot; NUMBERS FROM LOGGED SCC RUNS, NOT YET FINAL</div>
+
+<div class="abstract">
+<b>Abstract</b>
+When a person points at an object and asks a vision-language model (VLM) what they are pointing at, current models
+frequently answer wrongly. We study why, following the mechanistic methodology that Kang et al. (2026) used for
+spatial reasoning. On controlled scenes with real hand cut-outs, cartoon hands and arrows, Qwen3-VL (2B&ndash;32B) and
+Qwen2.5-VL-7B follow a simple rule: <i>the answer is the object nearest the tip of the pointer, not the object the
+pointer is aimed at</i>. When the fingertip sits next to a wrong object, two-choice accuracy collapses to 3&ndash;10%,
+and scaling to 32B makes this worse. The same rule appears when the model chooses among all objects, when it outputs
+a coordinate, and on real photographs (YouRefIt), where nearness to the hand predicts choices and arm direction does
+not. Mechanistically, the pointing information lives in the fingertip and hand image tokens up to about layer 18 of
+36 and is handed to the answer-prefix text tokens between layers 18 and 24. A linear &ldquo;pointed-at&rdquo; tag on
+the object name is present and causal but is itself a proximity tag, and it carries only a small part of the effect.
+The failure is not a lack of visual information: a direction-trained LoRA, and even a rank-1 input-dependent
+representation edit (LoReFT) at layers 12&ndash;21, restore near-perfect direction following, generalise to unseen
+hands and, when the edit reaches the text positions, to the never-trained arrow cue and to real photographs. A
+fixed steering vector cannot do this. We conclude that the models <i>see</i> the pointing direction but <i>read
+out</i> proximity, and that the readout can be redirected with a tiny, input-conditioned edit.
+</div>
+
+<h2>1&nbsp;&nbsp;Introduction</h2>
+<p>Pointing is the most basic referring gesture humans have, and embodied assistants, robots and AR systems will need
+to resolve it. Kang et al. (2026) showed that VLMs encode object locations as linear <i>spatial IDs</i> on the
+object-word tokens and that steering these IDs changes spatial answers. We ask the corresponding questions for
+gesture:</p>
+<ol>
+<li><span class="q">Q1.</span> Does a pointing gesture become the pointed-at object&rsquo;s ID inside the model?</li>
+<li><span class="q">Q2.</span> Is there a separate pointing (direction) code, and is it used?</li>
+<li><span class="q">Q3.</span> Where and why does gesture resolution break?</li>
+</ol>
+<p><b>Contributions.</b></p>
+<ul>
+<li><b>A behavioural law.</b> Across cue types (real hand, cartoon hand, arrow), model sizes (2B&ndash;32B), two model
+generations, and three answer formats, VLMs resolve pointing by <i>fingertip proximity</i>. A drawn line from the
+fingertip &ldquo;fixes&rdquo; the model only by moving the end point that proximity is measured from (&sect;4).</li>
+<li><b>Real-photo evidence.</b> On 1,000 same-scene pairs from YouRefIt, nearness to the hand drives the base
+model&rsquo;s choices (std. coefficient +.46) while arm direction has no effect (&minus;.03), whatever the question
+wording (&sect;4.4).</li>
+<li><b>Localisation.</b> Activation and region patching place the decision on the fingertip and hand image tokens up to
+~L18, with a hand-off to the answer-prefix text tokens at L18&ndash;24. Object tokens carry nothing. A linear
+&ldquo;pointed-at&rdquo; name tag exists and is causal, but it is a proximity tag of low gain (&sect;5).</li>
+<li><b>A minimal repair.</b> Direction is learnable with a 7.7M-parameter LoRA and with a <i>rank-1</i> LoReFT edit at
+L12&ndash;21. Input dependence is essential, since a fixed mean-difference vector fails. Edits at the text positions
+are cue-general and transfer to arrows and to real photographs; image-position edits are cue-specific (&sect;6).</li>
+</ul>
+
+<h2>2&nbsp;&nbsp;Related work</h2>
+<p><b>Linear mechanisms in VLMs.</b> Kang et al. (2026) derive spatial IDs from mean-centred object-word activations,
+show that they lie on a grid, and validate them with mirror swapping and steering. We replicate their spatial-ID
+extraction on Qwen3-VL-8B (grid R&sup2; .994 at L14) and Qwen2.5-VL-7B (.990 at L9), and reuse their swap and
+steering tests for gesture. <b>Causal analysis.</b> We use activation patching between minimal pairs (Meng et al.,
+2022; Zhang &amp; Nanda, 2024), always reported as a log-odds shift. <b>Representation editing.</b> We contrast a fixed
+steering vector (activation addition; Turner et al., 2023) with LoRA (Hu et al., 2022) and LoReFT (Wu et al., 2024).
+<b>Pointing datasets.</b> YouRefIt (Chen et al., 2021) provides real photos of people pointing at referred objects,
+with target boxes.</p>
+
+<h2>3&nbsp;&nbsp;Setup</h2>
+<h3>3.1 Stimuli</h3>
+<p>Scenes follow Kang et al.: real objects on a black canvas, five objects per scene. The pointer is one of three
+cues: a <b>photo</b> hand (segmented YouRefIt hand cut-outs, 8 hands, half held out), a <b>cartoon</b> hand, or an
+<b>arrow</b> with identical origin, angle and tip. The pointer always aims at the target. We vary where its tip
+ends:</p>
+<ul>
+<li><b>far</b>: the tip is far from every object;</li>
+<li><b>near</b> and <b>touch</b>: the tip is slid along the same ray to near or touching the target;</li>
+<li><b>foil_side</b>: the tip ends 110 px from a wrong object (the foil) while the ray still points at the target;</li>
+<li><b>foil_side_wide</b>: the same at 170 px, a distance never used in training.</li>
+</ul>
+<p>Only the tip position changes between conditions; size, angle and appearance are fixed.</p>
+<h3>3.2 Task and metric</h3>
+<p>The question is <i>&ldquo;Is the hand pointing at the X or the Y?&rdquo;</i>, followed by the forced prefix
+<i>&ldquo;The hand is pointing at the&rdquo;</i>, with the cue word swapped for the arrow. We score the log-prob
+difference (LD) between the two names&rsquo; first tokens, averaged over both name orders. Accuracy is LD&nbsp;&gt;&nbsp;0.
+Models are Qwen3-VL 2B/4B/8B/32B (8B unless stated) and Qwen2.5-VL-7B, Kang et al.&rsquo;s reference model.</p>
+<h3>3.3 Real photos</h3>
+<p>We use 1,000 same-scene YouRefIt pairs, in which the same person points at object <i>a</i> in one frame and
+<i>b</i> in the other, and ask the same two-choice question of both frames. For each frame we compute:</p>
+<ul>
+<li>which object is nearest the wrist;</li>
+<li>which object lies closest to the elbow&rarr;wrist ray (keypoints from Keypoint R-CNN).</li>
+</ul>
+<p>We then fit a standardised logistic regression of correctness on the two differences, with scene-bootstrap 95%
+CIs. We also score free coordinate output (R0).</p>
+
+<h2>4&nbsp;&nbsp;Behaviour: the model answers with the object nearest the tip</h2>
+<figure>
+<img src="figs/fig1_reach.png" alt="Accuracy by placement and by scale">
+<figcaption><b>Figure 1.</b> (a) Two-choice accuracy of Qwen3-VL-8B as the pointer&rsquo;s tip moves along a fixed
+ray toward the target (n&nbsp;=&nbsp;742&ndash;1,090 per point). When the tip ends next to the wrong object but the
+ray still points at the target, every cue falls far below chance. (b) Larger models do slightly better at <i>far</i>
+but are pulled <i>more</i> strongly by the fingertip&rsquo;s neighbour.</figcaption>
+</figure>
+
+<h3>4.1 Proximity, not direction</h3>
+<p>Accuracy rises from far (.58 photo, .60 cartoon, .71 arrow) through near (.85&ndash;1.00) to touch
+(.97&ndash;1.00). With the tip beside the foil it drops to <b>.10 / .05 / .06</b>, with a median LD of &minus;6.5 to
+&minus;16 nats (Fig.&nbsp;1a). Qwen2.5-VL-7B shows the same pattern: far/near/touch/foil_side are .50/.78/.93/.20 for
+the photo hand. Scaling does not help (Fig.&nbsp;1b): from 2B to 32B, <i>far</i> rises only from .54 to .64 while
+foil_side falls from .08 to .03. Only the arrow shows a trace of direction use: at far with the tip nearest another
+object it scores .58, against .45 for the photo hand.</p>
+
+<h3>4.2 A drawn line works by moving the end point</h3>
+<p>Drawing a dashed line from the fingertip to the target raises order-balanced accuracy from .50 to .93 (photo) and
+from .51 to .96 (cartoon). A plain instruction to follow the finger adds only 2&ndash;5 points. A ray-length sweep
+shows that the line works as a relocated fingertip:</p>
+<ul>
+<li>A partial line helps mainly when its <i>end</i> lies nearest the target: .73&ndash;.83, against .52&ndash;.63
+when it ends nearest another object.</li>
+<li>A line drawn toward the foil sends the answer to the foil (.11).</li>
+</ul>
+<p>So the model reads off the object at the end of the pointing mark, whatever that mark is.</p>
+
+<h3>4.3 The rule holds beyond two-choice questions</h3>
+<p>To test the first limitation (<i>only two-choice questions were tested</i>), we offered all scene objects as answer
+options (n-way ranking) and also scored free-form answers.</p>
+<ul>
+<li><b>Base model.</b> With the tip next to the foil, it chooses the <b>object nearest the fingertip 79% of the
+time</b> (photo; 84% arrow) and the pointed-at object only 2&ndash;3% (Fig.&nbsp;2). Free-form answers show the same
+pattern.</li>
+<li><b>Coordinate output (YouRefIt R0).</b> When the model outputs a point, 93% of wrong points land closer to the wrist
+than the target is, and 86% fall short of the target along the arm.</li>
+</ul>
+<figure class="half">
+<img src="figs/fig6_multichoice.png" alt="Multichoice shares">
+<figcaption><b>Figure 2.</b> Share of n-way choices, tip next to the wrong object.
+The base model picks the fingertip&rsquo;s neighbour. The direction LoRA eliminates that choice but reaches the target
+in only 43% of cases, scattering the rest. Free-form scoring counts synonyms as &ldquo;other&rdquo;; rescoring is
+pending.</figcaption>
+</figure>
+
+<h3>4.4 Real photographs</h3>
+<p>To test the second limitation (<i>only generated scenes</i>), we ran YouRefIt.</p>
+<ul>
+<li><b>Base 8B, A/B question.</b> Accuracy is .726. Nearness to the wrist predicts the choice (+.47 [.31, .65]); arm
+direction does not (+.01 [&minus;.10, .14]).</li>
+<li><b>Training wording.</b> With the same question wording as the synthetic experiments: acc .701, nearness +.455
+[.32, .61], direction &minus;.027 [&minus;.15, .11]. The shortcut does not depend on the wording.</li>
+<li><b>Hardest case.</b> When the hand is nearest the other object but the arm points at the target, accuracy is
+.58&ndash;.61, against .78&ndash;.83 when nearness agrees with the target.</li>
+<li><b>Person masked.</b> Masking the person lowers accuracy to .60, so part of the real-photo signal is scene
+prior.</li>
+</ul>
+
+<h2>5&nbsp;&nbsp;Mechanism: where the decision lives</h2>
+<h3>5.1 Image tokens, then the answer prefix</h3>
+<p>We swap activations between minimal pairs in which only the pointing changes (mirror swap, Kang-style). All image
+tokens carry the full effect up to L12, .9 at L16, .3 at L20 and 0 at L24. All text tokens mirror this, reaching 1.0
+by L24. Region patching resolves this further (Fig.&nbsp;3):</p>
+<ul>
+<li><b>Fingertip region</b> (.21&ndash;.26 through L14) and <b>hand region</b> (.12&ndash;.15) carry the
+decision.</li>
+<li><b>Target and foil object regions</b> carry ~0 at every layer, as do the name tokens (&le;.05).</li>
+<li><b>Answer-prefix tokens</b> take over between L18 and L24 (.12 &rarr; .37 &rarr; .65 &rarr; .92).</li>
+</ul>
+<p>A per-token map locates the route: the question&rsquo;s &ldquo;at&rdquo; (L18&ndash;20), the prefix&rsquo;s
+&ldquo;at&rdquo; (L22&ndash;24), then the last token (L24+), identically for all three cues. Qwen2.5-VL-7B shows the
+same route about two layers earlier.</p>
+<figure>
+<img src="figs/fig2_regionpatch.png" alt="Region patching by layer">
+<figcaption><b>Figure 3.</b> Region patching, photo hand, 209 pairs, clean&rarr;corrupt (median fraction of the LD
+restored). The decision sits on the fingertip and hand image tokens until ~L18 and is handed to the answer-prefix
+text between L18 and L24. Patching the pointed-at object or the foil restores nothing, so the gesture is not written
+onto the object&rsquo;s own image tokens. Corrupt&rarr;clean is the mirror image. The arrow version is queued.</figcaption>
+</figure>
+
+<h3>5.2 A pointed-at tag exists, but it is a proximity tag of low gain</h3>
+<p>A linear probe on the two object-name tokens finds a &ldquo;pointed-at&rdquo; direction:</p>
+<ul>
+<li><b>Accuracy.</b> .69 for photo, .69 for cartoon and .85 for arrow, against .52 with no objects. It holds under a
+pre-registered layer choice and on held-out hands (.62&ndash;.64), and it transfers across cues (.65&ndash;.78), so
+one code serves all three cues. Qwen2.5-VL-7B replicates it (.65/.68/.84).</li>
+<li><b>Causal, but small.</b> Injecting the tag at L22 raises accuracy and the reversed tag lowers it, while
+equal-norm noise does nothing. At its natural size, though, the tag adds only about <b>3 points</b>. Five times the
+natural size reaches .67 for photo and leaves the first-named bias untouched.</li>
+<li><b>It tracks the fingertip.</b> On foil_side it marks the foil, scoring .15&ndash;.20 for the target while
+behaviour scores .08. It follows a drawn line exactly as behaviour does (full .95, half .70, wrong-way .14).</li>
+</ul>
+<p><b>Answer to Q1:</b> the gesture becomes a tag on the name of <i>the object at the end of the pointing mark</i>,
+not a spatial ID on the pointed object&rsquo;s tokens. Most of the effect bypasses the tag and travels through the
+answer prefix.</p>
+
+<h3>5.3 No single-head bottleneck</h3>
+<p>For the arrow, specific heads at L21&ndash;27 attend more to the target than to the foil (held-out .64&ndash;.70;
+correlation with LD .7&ndash;.8). For hands, no head separates the two (.48&ndash;.55). Ablating or boosting the
+selected heads changes accuracy no more than random same-layer heads do, in either model. The information reaches the
+answer redundantly.</p>
+
+<h2>6&nbsp;&nbsp;Repair: the direction is there, the readout ignores it</h2>
+<h3>6.1 Fine-tuning recovers direction and overwrites the same tag late</h3>
+<p>A LoRA trained only on <i>far</i> examples (r8 on q/k/v/o, 4,000 samples) fixes far pointing: photo .51 &rarr;
+.98, held-out hands .98, untrained arrow .64 &rarr; .94. It leaves the proximity shortcut, however: foil_side only
+reaches .42.</p>
+<p>Training with proximity decorrelated (far + near + foil_side mixed, 8,000 samples; &ldquo;dir8k&rdquo;) gives:</p>
+<ul>
+<li>foil_side <b>.99</b>, foil_side_wide .98, near .98 and touch .95 (touch was never trained);</li>
+<li>held-out hands within 3.5 points of seen hands;</li>
+<li>arrow foil_side .87 (never trained).</li>
+</ul>
+<p>Qwen2.5-VL-7B replicates this at a higher learning rate: photo .97&ndash;.99, arrow foil .70.</p>
+<p>Probing the base model&rsquo;s own tag inside the fine-tuned model (Fig.&nbsp;4) shows that through L20 the tag
+still marks the foil (.02). At <b>L22</b> it flips to the target (.91), with a ~30&times; larger projection. The
+adapter does not remove the mid-layer proximity code; it overwrites it late. Layer ablation of the adapter puts the
+<i>far</i> fix in L12&ndash;17. Overriding proximity additionally needs L18&ndash;21, and almost entirely at
+<i>text</i> positions (.81 vs .11 at image positions).</p>
+<figure class="half">
+<img src="figs/fig3_tag.png" alt="Tag probe base vs LoRA">
+<figcaption><b>Figure 4.</b> Accuracy of the base model&rsquo;s &ldquo;pointed-at&rdquo; tag for the target, with the
+tip next to the foil. In the direction-trained model the tag still marks the foil through L20 and flips at
+L22.</figcaption>
+</figure>
+
+<h3>6.2 The fix must be input-dependent</h3>
+<p>Adding the mean LoRA-minus-base activation difference (at image L12&ndash;17 and/or text L18&ndash;21) recovers
+only +10 of the +39 points on far. Half of its foil_side gain is matched by a random vector of equal norm, which
+breaks the side bias without encoding direction. A fixed steering vector cannot express a correction that depends on
+where the hand points.</p>
+
+<h3>6.3 Rank-1 LoReFT is enough</h3>
+<p>LoReFT edits the hidden state as <i>h</i> + <i>R</i><sup>T</sup>(<i>Wh</i> + <i>b</i> &minus; <i>Rh</i>), with
+an orthonormal <i>R</i> of rank <i>r</i>. We edit at image positions, at text positions after the image, or
+both.</p>
+<p>A methodological note: the first chat token is an attention sink with a residual norm of ~14k, against a median of
+60&ndash;100. Including it in the text route made training fail or learn an anti-proximity shortcut. Restricting the
+text route to after-image tokens fixed this.</p>
+<div class="tw">
+<table>
+<caption><b>Table 1.</b> LoReFT on Qwen3-VL-8B, 8,000 training samples (photo + cartoon, 4 hands), lr 1e-3. Photo and
+cartoon accuracy is &ge;.95 in every condition for every run, with held-out hands equal to seen hands. The arrow cue
+was never trained.</caption>
+<thead><tr><th class="l">Run</th><th>rank</th><th>positions</th><th>layers</th><th>arrow foil_side</th><th>arrow foil_side_wide</th></tr></thead>
+<tbody>
+<tr><td class="l">F2</td><td>1</td><td>image + text</td><td>12&ndash;21</td><td>.93</td><td>.96</td></tr>
+<tr><td class="l">F3</td><td>4</td><td>text</td><td>12&ndash;21</td><td>.93</td><td>.98</td></tr>
+<tr><td class="l">F1</td><td>4</td><td>image + text</td><td>12&ndash;21</td><td>.88</td><td>.93</td></tr>
+<tr><td class="l">F5</td><td>4</td><td>text</td><td>18&ndash;21</td><td>.88</td><td>.93</td></tr>
+<tr><td class="l">F6</td><td>4</td><td>image + text</td><td>12&ndash;17</td><td>.81</td><td>.85</td></tr>
+<tr><td class="l">F7</td><td>1</td><td>image</td><td>12&ndash;21</td><td>.70</td><td>.75</td></tr>
+<tr><td class="l">F4</td><td>4</td><td>image</td><td>12&ndash;21</td><td>.66</td><td>.70</td></tr>
+<tr><td class="l">LoRA dir8k</td><td>8</td><td>all</td><td>all</td><td>.87</td><td>.95</td></tr>
+</tbody></table>
+</div>
+<p>Twenty rank-1 edits (F2: 10 layers &times; 2 routes; 676&nbsp;KB) fully fix direction and transfer to the arrow
+<i>better</i> than the LoRA. The two routes dissociate (Fig.&nbsp;5):</p>
+<ul>
+<li><b>Image route.</b> Image-only edits (F4, F7) fix trained cues perfectly but transfer to the arrow only partly
+(.66&ndash;.70), so they are <i>cue-specific</i>.</li>
+<li><b>Text route.</b> Editing only the ~24 query and answer-prefix tokens (F3, F5) fixes trained cues <i>and</i>
+transfers to the arrow, so it is <i>cue-general</i>.</li>
+<li><b>Layer sweep.</b> A short-budget sweep of image-only edits finds balanced direction learning only at
+L12&ndash;14. Edits at L4&ndash;11 and L18&ndash;21 learn the anti-proximity shortcut instead, and those at
+L22&ndash;29 learn nothing, consistent with the hand-off in Fig.&nbsp;3.</li>
+</ul>
+<p><b>Answer to Q2:</b> direction information exists in the image-token residuals by L12&ndash;17. A text-position
+readout can use it, but the base model&rsquo;s readout uses proximity instead.</p>
+<figure>
+<img src="figs/fig5_transfer.png" alt="Arrow transfer by run">
+<figcaption><b>Figure 5.</b> Transfer to the never-trained arrow cue with the tip next to the wrong object (base .05).
+Blue: image + text; orange: text only; green: image only; grey: LoRA. Edits that reach the text positions transfer;
+image-only edits do not.</figcaption>
+</figure>
+
+<h3>6.4 Synthetic-trained edits change the rule on real photographs</h3>
+<p>We apply the edits, trained only on synthetic composites, to YouRefIt with the matched question wording
+(Fig.&nbsp;6):</p>
+<ul>
+<li><b>F2 and LoRA dir8k reverse the rule.</b> The nearness coefficient goes from +.46 to &minus;.67 and &minus;.52;
+the arm-direction coefficient goes from &minus;.03 to +.44 and +.39 (CIs exclude zero). In the hardest case (hand
+nearest the other object, arm at the target) accuracy rises from .58 to .82&ndash;.84.</li>
+<li><b>Text-only edits partly transfer.</b> F5 is significant on both coefficients but weaker.</li>
+<li><b>Image-only edits do not.</b> F4 is not significant on either.</li>
+</ul>
+<p>Overall accuracy barely moves (.70 &rarr; .66&ndash;.74), because the edits <i>trade</i>: they lose where nearness
+and direction both favour the target (.76 &rarr; .64&ndash;.70). The direction readout they add is weaker than the
+proximity readout they suppress. With coordinate output, the LoRA does not improve grounding (hit .27 &rarr; .23), so
+the naming fix does not reach that output path.</p>
+<figure class="half">
+<img src="figs/fig4_yourefit.png" alt="Real photo coefficients">
+<figcaption><b>Figure 6.</b> YouRefIt, 1,000 same-scene pairs, standardised logistic coefficients with
+scene-bootstrap 95% CIs. The base model sits on the nearness axis. Edits trained on synthetic scenes move it to the
+arm-direction side.</figcaption>
+</figure>
+
+<h2>7&nbsp;&nbsp;Discussion</h2>
+<div class="box">
+<p><span class="q">Q1</span> <b>Not as an object ID.</b> The pointed object&rsquo;s image tokens carry nothing. A
+causal name tag exists but encodes the fingertip&rsquo;s neighbour and has low gain; the decision travels mainly
+through the answer prefix.</p>
+<p><span class="q">Q2</span> <b>Yes, but unused.</b> Direction is present in mid-layer image tokens and is readable by
+a rank-1 input-dependent edit. The base readout ignores it.</p>
+<p><span class="q">Q3</span> <b>At the readout, L18&ndash;24.</b> The model reads out the object at the end of the
+pointing mark. This holds across cues, scales, two model generations, three answer formats and real photos.</p>
+</div>
+<p><b>Relation to Kang et al.</b> For spatial relations, the ID is the carrier of the answer. For gesture, the
+analogous tag is a <i>faithful readout of a proximity decision made upstream</i>. Fine-tuning, as in their case,
+strengthens and retargets the existing mechanism (the same tag, rewritten at L22) rather than building a new one.</p>
+<p><b>Limitations.</b></p>
+<ul>
+<li><b>Model families.</b> All models are Qwen. A non-Qwen model is needed.</li>
+<li><b>Real-photo geometry.</b> The arm direction is an elbow&rarr;wrist keypoint ray, a noisy proxy for the finger,
+which may understate direction effects in the base model.</li>
+<li><b>Free-form answers.</b> These need synonym-aware rescoring.</li>
+<li><b>Patching coverage.</b> Region patching is so far photo-only; the arrow run is queued.</li>
+<li><b>The proximity computation itself.</b> We have localised it, not dissected it. We know where it is decided
+(fingertip tokens &rarr; prefix, L18&ndash;24), but not which components compute &ldquo;nearest&rdquo; rather than
+&ldquo;along the ray&rdquo;.</li>
+<li><b>Accuracy versus rule.</b> Real-photo gains are in the decision rule, not in accuracy.</li>
+</ul>
+<p><b>Next steps toward submission.</b></p>
+<ol>
+<li>Head- and path-level patching of the L18&ndash;24 hand-off (fingertip &rarr; prefix) to name the components that
+compute proximity.</li>
+<li>Geometry of the learned rank-1 ReFT directions: what do they read from the fingertip tokens?</li>
+<li>Arrow region patching and LoRA multichoice on arrows (resubmitted 30 Nov).</li>
+<li>A non-Qwen VLM.</li>
+<li>Rescoring of free-form answers.</li>
+<li>A balanced angle sweep. After fine-tuning, accuracy rises with angular separation (.63 at 20&deg; to .88 at
+60&deg;), the human-like pattern; in the base model it does not.</li>
+</ol>
+
+<h2>References</h2>
+<ol class="refs">
+<li>Kang, Chen, Gkioxari &amp; Perona. <i>Linear Mechanisms for Spatiotemporal Reasoning in Vision Language
+Models.</i> arXiv:2601.12626, 2026.</li>
+<li>Chen et al. <i>YouRefIt: Embodied Reference Understanding with Language and Gesture.</i> ICCV 2021.</li>
+<li>Wu et al. <i>ReFT: Representation Finetuning for Language Models.</i> NeurIPS 2024.</li>
+<li>Hu et al. <i>LoRA: Low-Rank Adaptation of Large Language Models.</i> ICLR 2022.</li>
+<li>Meng et al. <i>Locating and Editing Factual Associations in GPT.</i> NeurIPS 2022.</li>
+<li>Zhang &amp; Nanda. <i>Towards Best Practices of Activation Patching in Language Models.</i> ICLR 2024.</li>
+<li>Turner et al. <i>Activation Addition: Steering Language Models Without Optimization.</i> arXiv 2023.</li>
+<li>Bai et al. <i>Qwen2.5-VL Technical Report.</i> 2025; Qwen Team, <i>Qwen3-VL</i>, 2025.</li>
+</ol>
+<p class="note">Reference details are from memory and must be checked before submission. All numbers come from the
+logged runs in <code>notes/overnight_2026-11-19.md</code>; figures are regenerated by
+<code>paper/make_figs.py</code>.</p>
+
+<h2>Appendix A&nbsp;&nbsp;Key numbers</h2>
+<div class="tw">
+<table>
+<caption><b>Table A1.</b> YouRefIt, matched prompt, standardised logistic coefficients [95% CI] and accuracy in the
+four nearness &times; direction cells (d = nearest the wrist, a = arm angle; T = target, O = other).</caption>
+<thead><tr><th class="l">Run</th><th>nearness</th><th>direction</th><th>dT&amp;aT</th><th>dT&amp;aO</th><th>dO&amp;aT</th><th>dO&amp;aO</th><th>acc</th></tr></thead>
+<tbody>
+<tr><td class="l">base</td><td>+.46 [.32, .61]</td><td>&minus;.03 [&minus;.15, .11]</td><td>.76</td><td>.82</td><td>.58</td><td>.68</td><td>.70</td></tr>
+<tr><td class="l">LoRA dir8k</td><td>&minus;.52 [&minus;.75, &minus;.29]</td><td>+.39 [.21, .61]</td><td>.70</td><td>.54</td><td>.82</td><td>.82</td><td>.73</td></tr>
+<tr><td class="l">ReFT F2</td><td>&minus;.67 [&minus;.85, &minus;.51]</td><td>+.44 [.32, .59]</td><td>.64</td><td>.46</td><td>.84</td><td>.78</td><td>.70</td></tr>
+<tr><td class="l">ReFT F5</td><td>&minus;.30 [&minus;.47, &minus;.15]</td><td>+.21 [.09, .35]</td><td>.67</td><td>.63</td><td>.73</td><td>.80</td><td>.71</td></tr>
+<tr><td class="l">ReFT F3</td><td>&minus;.32 [&minus;.53, &minus;.12]</td><td>+.08 [&minus;.07, .25]</td><td>.60</td><td>.58</td><td>.69</td><td>.78</td><td>.66</td></tr>
+<tr><td class="l">ReFT F4</td><td>+.15 [&minus;.01, .31]</td><td>+.09 [&minus;.04, .22]</td><td>.76</td><td>.76</td><td>.69</td><td>.74</td><td>.74</td></tr>
+</tbody></table>
+</div>
+<div class="tw">
+<table>
+<caption><b>Table A2.</b> Two-choice accuracy far / near / touch / foil_side.</caption>
+<thead><tr><th class="l">Model</th><th>photo</th><th>cartoon</th><th>arrow</th></tr></thead>
+<tbody>
+<tr><td class="l">Qwen3-VL-8B</td><td>.58 / .85 / .97 / .10</td><td>.60 / .88 / .98 / .05</td><td>.71 / 1.0 / 1.0 / .06</td></tr>
+<tr><td class="l">Qwen2.5-VL-7B</td><td>.50 / .78 / .93 / .20</td><td>.50 / .82 / .92 / .15</td><td>.63 / .99 / 1.0 / .15</td></tr>
+<tr><td class="l">Qwen3-VL-32B</td><td>.64 / .93 / 1.0 / .03</td><td>&ndash;</td><td>&ndash;</td></tr>
+</tbody></table>
+</div>
+</body>
+</html>

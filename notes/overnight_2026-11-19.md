@@ -920,3 +920,5 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    R0 (free pointing coordinate) dir8k vs base: gesture hit .225 vs .266, wrong-closer-to-wrist .854 vs .926, short of
    target .889 vs .859; both-cue hit .735 vs .771. -> The 2-way naming LoRA does not transfer to coordinate output:
    generated points still fall short along the arm, near the wrist (the proximity shortcut in another output format).
+   RESUBMITTED at -p 0 (user qdel'd the negative-priority copies): rp_arrow 9036644, mcD8_arrow 9036645,
+   32B reach 9036646, 7B amplify 9036647-49 (40G as originals; 32B 80G). R4-R6 cancelled, not resubmitted.

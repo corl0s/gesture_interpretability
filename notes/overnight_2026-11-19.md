@@ -854,3 +854,9 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    F4 -.06/+.19 | F2 -.31/+.33. Image+text (F2) strongest; arrows show the larger image-vs-text gap.
    Real photos with LoRA lora_dir8k, R1 (9023085): acc .770 (base .726), both_correct .566, pair_follows_cue .873,
    person-masked acc .560 / masked follows .564 (base .595/.692). Best real-photo acc so far. r2 pending R0 (9023084).
+   Real photos with TEXT-only L18-21 ReFT F5 (9026718): acc .742; logistic edge +.044 [-.11,.19], angle +.012 [-.10,.15]
+   -> removes the proximity bias but adds NO arm-direction effect. Table edge/angle: base +.47/.01 | D4 +.31/.06 |
+   F5 +.04/.01 | F4 -.06/+.19 | F2 -.31/+.33.
+   CONFOUND: text-route edits act on the after-image tokens they were trained on (forced-prefix prompt); the YouRefIt
+   R1 prompt is A/B with different tokens, so real-photo results under-test the text route. The arrow test used the
+   training prompt. Fix if it matters: rerun YouRefIt R1 with the forced-prefix two-name prompt (as in training).

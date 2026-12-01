@@ -114,6 +114,14 @@ def main():
     p.add_argument("--max_side", type=int, default=1024, help="R0 image max side (must match R0 run)")
     p.add_argument("--bootstrap", type=int, default=1000)
     p.add_argument("--seed", type=int, default=0)
+    # ray-quality filters (all symmetric in target/other, so they do not pick frames by which object is pointed at)
+    p.add_argument("--single_person", action="store_true", help="drop frames with >1 confident person")
+    p.add_argument("--no_fallback", action="store_true", help="drop frames whose arm came from the low-confidence fallback")
+    p.add_argument("--min_ray_px", type=float, default=0, help="min elbow->wrist length (original px)")
+    p.add_argument("--clear_max_angle", type=float, default=0,
+                   help="keep frames whose ray is within this many deg of at least one of the two objects (0 = off)")
+    p.add_argument("--clear_min_gap", type=float, default=0, help="min |angle_target - angle_other| in deg (0 = off)")
+    p.add_argument("--out_tag", default="", help="suffix for the output json (e.g. _clear)")
     args = p.parse_args()
     with open(args.r1) as f: r1_rows = json.load(f)
     with open(args.r0) as f: r0_rows = json.load(f)
@@ -123,7 +131,8 @@ def main():
         if img_id not in refs: refs[img_id] = yr.ref(img_id)
         return refs[img_id]
 
-    r1 = []
+    r1, dropped = [], {"single_person": 0, "no_fallback": 0, "min_ray_px": 0, "clear_max_angle": 0, "clear_min_gap": 0}
+    audit = []  # ray quality vs ground truth: the person points at `target` in every frame
     for row in r1_rows:
         for side, own, other, ld in (("x", row["id_x"], row["id_y"], row["ld_x"]),
                                      ("y", row["id_y"], row["id_x"], row["ld_y"])):
@@ -132,6 +141,17 @@ def main():
             target, foil, ray, wrist = getref(own).bbox, getref(other).bbox, person["ray"], person["ray"][1]
             ta, oa = angle(ray, center(target)), angle(ray, center(foil))
             if ta is None or oa is None: continue
+            audit.append(ta)
+            if args.single_person and person.get("n_people", 1) > 1:
+                dropped["single_person"] += 1; continue
+            if args.no_fallback and not math.isfinite(person.get("arm_score", 0.0)):
+                dropped["no_fallback"] += 1; continue
+            if dist(ray[0], ray[1]) < args.min_ray_px:
+                dropped["min_ray_px"] += 1; continue
+            if args.clear_max_angle and min(ta, oa) > args.clear_max_angle:
+                dropped["clear_max_angle"] += 1; continue
+            if args.clear_min_gap and abs(ta - oa) < args.clear_min_gap:
+                dropped["clear_min_gap"] += 1; continue
             r1.append({"scene": row["scene"], "pair": row["pair"], "id": own, "side": side,
                        "correct": int(ld > 0), "ld": ld,
                        "edge_target": box_dist(wrist, target) < box_dist(wrist, foil),
@@ -168,14 +188,26 @@ def main():
     r0_result = {}
     for cond, rows in r0.items():
         r0_result[cond] = r0_metrics(rows); add_r0_cis(rows, r0_result[cond], args.bootstrap, rng)
-    result = {"inputs": {"r1": args.r1, "r0": args.r0, "people": args.people, "zip": args.zip, "r0_max_side": args.max_side},
+    a = np.asarray(audit, float)
+    ray_audit = {"n": int(a.size), "frac_ray_closer_to_target_than_other": float(np.mean([r["angle_target"] for r in r1]))
+                 if r1 else None,
+                 "frac_target_within_15deg": float(np.mean(a <= 15)) if a.size else None,
+                 "frac_target_within_30deg": float(np.mean(a <= 30)) if a.size else None,
+                 "frac_target_beyond_60deg": float(np.mean(a > 60)) if a.size else None,
+                 "median_angle_to_target_deg": float(np.median(a)) if a.size else None,
+                 "note": "every frame's person points at the target, so these measure the elbow->wrist ray's error"}
+    filters = {k: getattr(args, k) for k in ("single_person", "no_fallback", "min_ray_px", "clear_max_angle",
+                                             "clear_min_gap")}
+    result = {"ray_audit": ray_audit, "filters": filters, "dropped": dropped,
+              "inputs": {"r1": args.r1, "r0": args.r0, "people": args.people, "zip": args.zip, "r0_max_side": args.max_side},
               "bootstrap": {"n": args.bootstrap, "unit": "scene", "seed": args.seed},
               "r1": {"n_frames_with_ray": len(r1), "accuracy_by_edge_distance_and_angle": edge,
                      "accuracy_by_center_distance_and_angle": centre, "logistic_choice": coef,
                      "definitions": {"choice": "LD > 0", "distance_diff": "other minus target (positive favors target)",
                                      "angle_diff": "other minus target degrees (positive favors target)"}}, "r0": r0_result}
-    out = os.path.splitext(args.r1)[0] + "_proximity.json"
+    out = os.path.splitext(args.r1)[0] + f"_proximity{args.out_tag}.json"
     with open(out, "w") as f: json.dump(result, f, indent=2)
+    print("ray audit (all frames, before filters):", ray_audit); print("filters:", filters, "dropped:", dropped)
     print("R1 accuracy by edge-distance / ray-angle nearest object")
     for name, value in edge.items():
         acc = value["accuracy"]

@@ -935,3 +935,12 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    295 px), many arm angles are > 60 deg to both objects (the ray aims at neither), and the wrist sometimes lies inside
    the other object's box. -> Rerun r2 on a "clear pointing" subset (min angle < 30 deg, angle gap > 20 deg) as a
    robustness check on the direction coefficient.
+   32B REACH ARROW 9036646 (acc / median LD): far .763 / 8.25 (8B .712), near .999, touch .999, far on the foil_side set
+   .653 (8B .612), foil_side .070 / -14.0 (8B .055). -> Scale adds 2-5 pts to far; the pull toward the object nearest the
+   tip is unchanged at 32B for the arrow (photo 32B foil_side .030).
+   RAY QUALITY: the user spotted wrong hand lines in the example frames. The ray is Keypoint R-CNN elbow->wrist with a
+   GT-free arm heuristic. Until now it was not validated except for the zero-length guard. From the base cells, the ray
+   is closer to the target than to the other object in only 1236/1999 = 62% of frames, although every person points
+   at the target, so the ray is wrong (or uninformative) in ~38%. Patch 20: r2_proximity gets a ray_audit and
+   symmetric quality filters (single person, no fallback arm, min ray length, clear pointing: within X deg of one
+   object and a gap >= Y deg).

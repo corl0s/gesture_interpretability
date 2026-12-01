@@ -1,8 +1,8 @@
 """Detect the pointing person in YouRefIt frames (torchvision Keypoint R-CNN, COCO 17 keypoints).
 
 Saves <out>/people_{split}.json: {id: {"box": xyxy, "score", "kpts": [[x,y,v]x17], "arm": "left|right",
-"ray": [[ex,ey],[wx,wy]]}} in ORIGINAL image pixels. The pointing arm is the one whose wrist is
-farthest from its shoulder (most extended); ray = elbow -> wrist.
+"ray": [[ex,ey],[wx,wy]]}} in ORIGINAL image pixels. The pointing arm is chosen by pointing_arm() (raise +
+reach + bend, no target info); ray = elbow -> wrist. Not validated against ground truth (see r2 ray_audit).
 Used by R0/R1 (person-masked controls) and later for pointing-direction probes.
 
 Weights: torchvision downloads keypointrcnn_resnet50_fpn (COCO) on first use. Set TORCH_HOME to a

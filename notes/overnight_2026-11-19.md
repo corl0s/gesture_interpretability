@@ -971,3 +971,13 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
   That session stayed offline all night (hourly checks 02:39-07:38), so the message is still queued and NO B5 job was submitted.
 - rp_arrow 9036644 status unknown (h_rt risk ~01:38); needs checking on SCC.
 - Next: reconnect the SCC session. Knockout (8h) and tip probe (4h) can finish today; head patching needs ~16h.
+
+## 2026-12-01: B5 submitted (patch 21 md5 f16f7045 verified on SCC; applied uncommitted in deixis_wt)
+48G, gpu_c 8.0, 1 GPU, 4 slots, -p 0; args as rp_photo; out /projectnb/bu-mlb/vishnuav/deixis/results_gesture.
+- Head patching (16h, can't use *-pub 12h queues; resumes from JSON): 9053742 hp_photo_pre, 9053743 hp_photo_aft, 9053744 hp_arrow_pre
+- Knockout (8h): 9053745 ko_photo, 9053746 ko_arrow, 9053747 ko_photo_7b
+- Tip probe (4h): 9053748 tp_photo, 9053749 tp_cartoon, 9053750 tp_arrow
+- Gaze-heads (B'): not run; SCC is asking the user directly.
+- rp_arrow 9036644 hit h_rt at 01:37:59 (scene 29/40); partial arrow.json = 25 scenes (45360 rows). Asked for its summary,
+  plus a separate job for the remaining 15 scenes only if it can run without overwriting.
+Advisor meeting (Harry) Thu 2026-12-03 17:00.

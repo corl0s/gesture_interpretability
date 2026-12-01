@@ -994,3 +994,6 @@ Interpretation: replicates photo (prefix .37/.65/.92 at L20/22/24) with a non-ha
 layer, so the gesture is not written onto the pointed-at object (consistent with Q1: no object-ID binding). Per-token shares
 are smaller than photo's (spread over more arrow tokens); the hand-off layer is cue-independent.
 Status: preliminary (25/40 scenes); final after 9053765 merges.
+Photo comparison (from photo.json): TIP suff .20-.26 (L0-14) vs arrow .09-.11; TIP nec .16-.20 vs .06-.09; HAND suff .12-.15 vs .06-.08;
+TEXT_PREFIX about the same (photo .37/.65/.92 suff at L20/22/24). Arrow's per-region effect in the image is about half of photo's;
+the text-prefix hand-off layer is identical across cues.

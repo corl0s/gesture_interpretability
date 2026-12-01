@@ -981,3 +981,16 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
 - rp_arrow 9036644 hit h_rt at 01:37:59 (scene 29/40); partial arrow.json = 25 scenes (45360 rows). Asked for its summary,
   plus a separate job for the remaining 15 scenes only if it can run without overwriting.
 Advisor meeting (Harry) Thu 2026-12-03 17:00.
+
+## 2026-12-01: rp_arrow partial result (25 scenes, 100-124; 180 pairs)
+Backup gesture_regionpatch/arrow_partial25.json. Remaining scenes 125-139 run as 9053765 (out_tag _s125, h_rt 12h); merge rows after.
+Median restored fraction by layer:
+- sufficiency (clean->corrupt): TIP .09-.11 at L0-14, .04 at L18, 0 from L22; HAND .06-.08 to L12, 0 from L20;
+  TEXT_PREFIX 0 to L14, .07 L18, .24 L20, .59 L22, .89 L24, .95+ from L26; NAMES peak .05 at L20-22; FOIL/TARGET 0; RANDOM <=.01.
+- necessity (corrupt->clean): TIP .06-.09 to L10, 0 from L22; HAND .06-.10 to L12; TEXT_PREFIX .15 L18, .39 L20, .77 L22, .94 L24;
+  NAMES peak .11 at L20-22; FOIL/TARGET/RANDOM 0.
+Interpretation: replicates photo (prefix .37/.65/.92 at L20/22/24) with a non-hand cue. The cue lives in the gesture tokens
+(tip + hand/arrow body) up to ~L16-18, then moves into the text prefix at L20-24. Object-box tokens carry none of it at any
+layer, so the gesture is not written onto the pointed-at object (consistent with Q1: no object-ID binding). Per-token shares
+are smaller than photo's (spread over more arrow tokens); the hand-off layer is cue-independent.
+Status: preliminary (25/40 scenes); final after 9053765 merges.

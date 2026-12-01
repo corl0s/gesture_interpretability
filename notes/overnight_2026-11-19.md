@@ -954,3 +954,9 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    good; the edits follow it more. But the arm detector is poor; any real-photo direction claim needs a better
    pointing estimate (re-run r_people with fixed arm choice / whole-body pose) or causal image edits (object paste next
    to the hand), which the user prefers over the regression.
+   CORRECTION: the nearness measure also uses the chosen arm's wrist, so with ~half the arms wrong it is compromised too.
+   All real-photo geometry (regression, 2x2, R0 "closer to wrist") is pending re-verification. Keypoint-free real-photo
+   results stand: acc .70-.77, pair_follows .81-.87, masked .56-.60.
+   7B AMPLIFY CARTOON 9036647 (n 812): base .438; centred readout L16/L18 .520/.521; amp best .483 (L18 a10, but
+   pick-first-named .81); centred amp <= .467; random .435-.441. Uncentred readout = first-named ~100%.
+   -> As in 8B: amplifying the name tag adds at most +2-4 pts over random directions. Closed.

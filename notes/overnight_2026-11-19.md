@@ -944,3 +944,13 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    at the target, so the ray is wrong (or uninformative) in ~38%. Patch 20: r2_proximity gets a ray_audit and
    symmetric quality filters (single person, no fallback arm, min ray length, clear pointing: within X deg of one
    object and a gap >= Y deg).
+   RAY AUDIT (patch 20): elbow->wrist ray vs ground truth (n 1999): median angle to target 71 deg; within 15 deg .18,
+   within 30 deg .28, beyond 60 deg .59; closer to target than other .62. Contact sheets (r2_examples/ray_audit_sheet_*):
+   ~half the rays come from the arm hanging at the side -> pointing_arm() picks the wrong arm. people_test.json lacks
+   n_people/arm_score (made before those fields existed), so the single-person/no-fallback filters were no-ops.
+   Clear-ray subset (ray within 30 deg of one object, gap >= 20 deg; 542 frames), edge / angle:
+   base +.60 [.36,.84] / -.02 [-.24,.21]; F2 -.73 / +.62 [.40,.87]; dir8k -.49 / +.69 [.37,1.06] (dT_aO only n=37).
+   -> The conclusions survive and get stronger on clean rays: the base model ignores direction even when the ray is
+   good; the edits follow it more. But the arm detector is poor; any real-photo direction claim needs a better
+   pointing estimate (re-run r_people with fixed arm choice / whole-body pose) or causal image edits (object paste next
+   to the hand), which the user prefers over the regression.

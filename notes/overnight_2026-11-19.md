@@ -965,3 +965,9 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    -> 7B amplification closed for all cues; the name tag is not a usable lever in either model.
    B5 (steps A-D) scripts committed (024c7cf), smoke-tested on 2B; SCC submission awaits the user (auto-mode blocked the
    relay). rp_arrow 9036644 h_rt 8h (photo took 7.7h): risk of hitting the limit at ~01:38.
+
+## 2026-12-01 morning: B5 status
+- The B5 instructions (patch 21 + 9 jobs + optional gaze-heads) were sent to the SCC session batchjob-gesture_interp at ~01:30.
+  That session stayed offline all night (hourly checks 02:39-07:38), so the message is still queued and NO B5 job was submitted.
+- rp_arrow 9036644 status unknown (h_rt risk ~01:38); needs checking on SCC.
+- Next: reconnect the SCC session. Knockout (8h) and tip probe (4h) can finish today; head patching needs ~16h.

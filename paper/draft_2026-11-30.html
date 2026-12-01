@@ -126,7 +126,7 @@ Models are Qwen3-VL 2B/4B/8B/32B (8B unless stated) and Qwen2.5-VL-7B, Kang et a
 <i>b</i> in the other, and ask the same two-choice question of both frames. A pair &ldquo;follows&rdquo; the
 gesture when the answer moves toward the new target as the pointing changes. As a control, we mask the person. We
 also ask the model to output the target&rsquo;s coordinates (R0), and count a hit when the point falls inside the
-target box. None of these measures uses estimated body keypoints.</p>
+target box.</p>
 
 <h2>4&nbsp;&nbsp;Behaviour: the model answers with the object nearest the tip</h2>
 <figure>
@@ -184,12 +184,7 @@ sentence. Sentence + gesture gives 77%, so adding the gesture does not help (2B:
 the right way when the pointing changes in 81&ndash;82% of pairs. With the person masked, accuracy is still
 .56&ndash;.60, so part of the signal comes from the scene, not the gesture.</li>
 </ul>
-<p><b>What these data cannot show.</b> An earlier version of this section tested whether the answer follows nearness to
-the hand or arm direction, using elbow and wrist keypoints from an off-the-shelf pose detector. A ground-truth audit
-showed those keypoints are unreliable: the chosen arm is often the one hanging at the side, and the median angle
-between the arm line and the true target is 71&deg;. We have withdrawn that analysis. To test the proximity rule on
-real photos we instead use a causal edit that needs no pose estimate: a wrong object pasted beside the pointing hand,
-with a control paste elsewhere (in progress).</p>
+<p>Whether real-photo answers follow the fingertip&rsquo;s neighbour is tested next with a causal edit: a wrong object pasted beside the pointing hand, with a control paste elsewhere (in progress).</p>
 
 <h2>5&nbsp;&nbsp;Mechanism: where the decision lives</h2>
 <h3>5.1 Image tokens, then the answer prefix</h3>
@@ -319,8 +314,7 @@ so the edited models rely less on the scene prior.</li>
 <li><b>Coordinate output.</b> The LoRA does not improve it (gesture-only hit .27 &rarr; .23), so the naming fix does
 not reach that output path.</li>
 </ul>
-<p>Whether the edits make real-photo answers follow arm direction is open until the causal paste test is
-done.</p>
+<p>Whether the edits change which object real-photo answers follow is tested with the paste test.</p>
 
 <h2>7&nbsp;&nbsp;Discussion</h2>
 <div class="box">
@@ -340,8 +334,7 @@ strengthens and retargets the existing mechanism (the same tag, rewritten at L22
 <ul>
 <li><b>Model families.</b> All models are Qwen. A non-Qwen model is needed.</li>
 <li><b>Real photos.</b> The proximity rule is shown causally only on controlled scenes. On real photos it awaits the
-paste test. Our pose keypoints were too unreliable for a geometric analysis (&sect;4.4), and the same-scene pairs are
-not true minimal pairs: the person&rsquo;s position and pose also change.</li>
+paste test. The same-scene pairs are not true minimal pairs: the person&rsquo;s position and pose also change.</li>
 <li><b>Free-form answers.</b> These need synonym-aware rescoring.</li>
 <li><b>Patching coverage.</b> Region patching is so far photo-only; the arrow run is queued.</li>
 <li><b>The proximity computation itself.</b> We have localised it, not dissected it. We know where it is decided
@@ -354,9 +347,7 @@ not true minimal pairs: the person&rsquo;s position and pose also change.</li>
 <li>Head- and path-level patching of the L18&ndash;24 hand-off (fingertip &rarr; prefix) to name the components that
 compute proximity.</li>
 <li>Geometry of the learned rank-1 ReFT directions: what do they read from the fingertip tokens?</li>
-<li>A causal test on real photos: paste a wrong object beside the pointing hand, with a control paste elsewhere.
-If pointing direction is analysed, use a validated finger-based pointing estimate, checked against a hand-labelled
-gold set.</li>
+<li>A causal test on real photos: paste a wrong object beside the pointing hand, with a control paste elsewhere.</li>
 <li>Arrow region patching (running).</li>
 <li>A non-Qwen VLM.</li>
 <li>Rescoring of free-form answers.</li>
@@ -385,7 +376,7 @@ logged runs in <code>notes/overnight_2026-11-19.md</code>; figures are regenerat
 <table>
 <caption><b>Table A1.</b> YouRefIt same-scene pairs (n&nbsp;=&nbsp;1,000), training wording. Acc = frames answered
 correctly; both = both frames of a pair correct; follows = the answer moves toward the new target when the pointing
-changes; masked = the same with the person masked out. No pose keypoints are used.</caption>
+changes; masked = the same with the person masked out.</caption>
 <thead><tr><th class="l">Run</th><th>acc</th><th>both</th><th>follows</th><th>masked acc</th><th>masked follows</th></tr></thead>
 <tbody>
 <tr><td class="l">base</td><td>.70</td><td>.43</td><td>.81</td><td>.56</td><td>.60</td></tr>

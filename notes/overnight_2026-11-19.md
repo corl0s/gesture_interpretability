@@ -960,3 +960,8 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    7B AMPLIFY CARTOON 9036647 (n 812): base .438; centred readout L16/L18 .520/.521; amp best .483 (L18 a10, but
    pick-first-named .81); centred amp <= .467; random .435-.441. Uncentred readout = first-named ~100%.
    -> As in 8B: amplifying the name tag adds at most +2-4 pts over random directions. Closed.
+   7B AMPLIFY ARROW 9036648: base .539; centred readout L18 .570 (best); amp/ampc within +-1.5 pts of random. 
+   7B AMPLIFY PHOTO with arrow dirs 9036649: base .448; best amp .490 (L18 a30, first-named .83); centred readout <= .50.
+   -> 7B amplification closed for all cues; the name tag is not a usable lever in either model.
+   B5 (steps A-D) scripts committed (024c7cf), smoke-tested on 2B; SCC submission awaits the user (auto-mode blocked the
+   relay). rp_arrow 9036644 h_rt 8h (photo took 7.7h): risk of hitting the limit at ~01:38.

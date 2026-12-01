@@ -54,15 +54,15 @@ frequently answer wrongly. We study why, following the mechanistic methodology t
 spatial reasoning. On controlled scenes with real hand cut-outs, cartoon hands and arrows, Qwen3-VL (2B&ndash;32B) and
 Qwen2.5-VL-7B follow a simple rule: <i>the answer is the object nearest the tip of the pointer, not the object the
 pointer is aimed at</i>. When the fingertip sits next to a wrong object, two-choice accuracy collapses to 3&ndash;10%,
-and scaling to 32B makes this worse. The same rule appears when the model chooses among all objects, when it outputs
-a coordinate, and on real photographs (YouRefIt), where nearness to the hand predicts choices and arm direction does
-not. Mechanistically, the pointing information lives in the fingertip and hand image tokens up to about layer 18 of
+and scaling to 32B makes this worse. The same rule appears when the model chooses among all objects. On real
+photographs (YouRefIt) the base model grounds pointing poorly: from the gesture alone it hits the target in only
+27% of frames. Mechanistically, the pointing information lives in the fingertip and hand image tokens up to about layer 18 of
 36 and is handed to the answer-prefix text tokens between layers 18 and 24. A linear &ldquo;pointed-at&rdquo; tag on
 the object name is present and causal but is itself a proximity tag, and it carries only a small part of the effect.
 The failure is not a lack of visual information: a direction-trained LoRA, and even a rank-1 input-dependent
 representation edit (LoReFT) at layers 12&ndash;21, restore near-perfect direction following, generalise to unseen
-hands and, when the edit reaches the text positions, to the never-trained arrow cue and to real photographs. A
-fixed steering vector cannot do this. We conclude that the models <i>see</i> the pointing direction but <i>read
+hands and, when the edit reaches the text positions, to the never-trained arrow cue. A fixed steering vector cannot
+do this. We conclude that the models <i>see</i> the pointing direction but <i>read
 out</i> proximity, and that the readout can be redirected with a tiny, input-conditioned edit.
 </div>
 
@@ -79,17 +79,18 @@ gesture:</p>
 <p><b>Contributions.</b></p>
 <ul>
 <li><b>A behavioural law.</b> Across cue types (real hand, cartoon hand, arrow), model sizes (2B&ndash;32B), two model
-generations, and three answer formats, VLMs resolve pointing by <i>fingertip proximity</i>. A drawn line from the
+generations, and two answer formats (two-choice and choosing among all objects), VLMs resolve pointing by
+<i>fingertip proximity</i>. A drawn line from the
 fingertip &ldquo;fixes&rdquo; the model only by moving the end point that proximity is measured from (&sect;4).</li>
-<li><b>Real-photo evidence.</b> On 1,000 same-scene pairs from YouRefIt, nearness to the hand drives the base
-model&rsquo;s choices (std. coefficient +.46) while arm direction has no effect (&minus;.03), whatever the question
-wording (&sect;4.4).</li>
+<li><b>Real-photo behaviour.</b> On YouRefIt, the base model uses the gesture only weakly. From the gesture
+alone it hits the target in 27% of frames, against 78% from the sentence, and adding the gesture to the sentence
+does not help. A causal real-photo test of the fingertip-proximity rule is in progress (&sect;4.4).</li>
 <li><b>Localisation.</b> Activation and region patching place the decision on the fingertip and hand image tokens up to
 ~L18, with a hand-off to the answer-prefix text tokens at L18&ndash;24. Object tokens carry nothing. A linear
 &ldquo;pointed-at&rdquo; name tag exists and is causal, but it is a proximity tag of low gain (&sect;5).</li>
 <li><b>A minimal repair.</b> Direction is learnable with a 7.7M-parameter LoRA and with a <i>rank-1</i> LoReFT edit at
 L12&ndash;21. Input dependence is essential, since a fixed mean-difference vector fails. Edits at the text positions
-are cue-general and transfer to arrows and to real photographs; image-position edits are cue-specific (&sect;6).</li>
+are cue-general and transfer to the never-trained arrow; image-position edits are cue-specific (&sect;6).</li>
 </ul>
 
 <h2>2&nbsp;&nbsp;Related work</h2>
@@ -122,13 +123,10 @@ difference (LD) between the two names&rsquo; first tokens, averaged over both na
 Models are Qwen3-VL 2B/4B/8B/32B (8B unless stated) and Qwen2.5-VL-7B, Kang et al.&rsquo;s reference model.</p>
 <h3>3.3 Real photos</h3>
 <p>We use 1,000 same-scene YouRefIt pairs, in which the same person points at object <i>a</i> in one frame and
-<i>b</i> in the other, and ask the same two-choice question of both frames. For each frame we compute:</p>
-<ul>
-<li>which object is nearest the wrist;</li>
-<li>which object lies closest to the elbow&rarr;wrist ray (keypoints from Keypoint R-CNN).</li>
-</ul>
-<p>We then fit a standardised logistic regression of correctness on the two differences, with scene-bootstrap 95%
-CIs. We also score free coordinate output (R0).</p>
+<i>b</i> in the other, and ask the same two-choice question of both frames. A pair &ldquo;follows&rdquo; the
+gesture when the answer moves toward the new target as the pointing changes. As a control, we mask the person. We
+also ask the model to output the target&rsquo;s coordinates (R0), and count a hit when the point falls inside the
+target box. None of these measures uses estimated body keypoints.</p>
 
 <h2>4&nbsp;&nbsp;Behaviour: the model answers with the object nearest the tip</h2>
 <figure>
@@ -165,8 +163,6 @@ options (n-way ranking) and also scored free-form answers.</p>
 <li><b>Base model.</b> With the tip next to the foil, it chooses the <b>object nearest the fingertip 79% of the
 time</b> (photo; 84% arrow) and the pointed-at object only 2&ndash;3% (Fig.&nbsp;2). Free-form answers show the same
 pattern.</li>
-<li><b>Coordinate output (YouRefIt R0).</b> When the model outputs a point, 93% of wrong points land closer to the wrist
-than the target is, and 86% fall short of the target along the arm.</li>
 </ul>
 <figure class="half">
 <img src="figs/fig6_multichoice.png" alt="Multichoice shares">
@@ -181,15 +177,19 @@ pending.</figcaption>
 <h3>4.4 Real photographs</h3>
 <p>To test the second limitation (<i>only generated scenes</i>), we ran YouRefIt.</p>
 <ul>
-<li><b>Base 8B, A/B question.</b> Accuracy is .726. Nearness to the wrist predicts the choice (+.47 [.31, .65]); arm
-direction does not (+.01 [&minus;.10, .14]).</li>
-<li><b>Training wording.</b> With the same question wording as the synthetic experiments: acc .701, nearness +.455
-[.32, .61], direction &minus;.027 [&minus;.15, .11]. The shortcut does not depend on the wording.</li>
-<li><b>Hardest case.</b> When the hand is nearest the other object but the arm points at the target, accuracy is
-.58&ndash;.61, against .78&ndash;.83 when nearness agrees with the target.</li>
-<li><b>Person masked.</b> Masking the person lowers accuracy to .60, so part of the real-photo signal is scene
-prior.</li>
+<li><b>Grounding from the gesture is weak.</b> Asked for the target&rsquo;s coordinates (n&nbsp;=&nbsp;1,251), Qwen3-VL-8B
+hits the target box in 27% of frames from the gesture alone (7.5% with the person masked), against 78% from the
+sentence. Sentence + gesture gives 77%, so adding the gesture does not help (2B: .61 vs .64).</li>
+<li><b>Two-choice pairs.</b> Accuracy is .73 with an A/B question and .70 with the training wording. The answer moves
+the right way when the pointing changes in 81&ndash;82% of pairs. With the person masked, accuracy is still
+.56&ndash;.60, so part of the signal comes from the scene, not the gesture.</li>
 </ul>
+<p><b>What these data cannot show.</b> An earlier version of this section tested whether the answer follows nearness to
+the hand or arm direction, using elbow and wrist keypoints from an off-the-shelf pose detector. A ground-truth audit
+showed those keypoints are unreliable: the chosen arm is often the one hanging at the side, and the median angle
+between the arm line and the true target is 71&deg;. We have withdrawn that analysis. To test the proximity rule on
+real photos we instead use a causal edit that needs no pose estimate: a wrong object pasted beside the pointing hand,
+with a control paste elsewhere (in progress).</p>
 
 <h2>5&nbsp;&nbsp;Mechanism: where the decision lives</h2>
 <h3>5.1 Image tokens, then the answer prefix</h3>
@@ -309,26 +309,18 @@ Blue: image + text; orange: text only; green: image only; grey: LoRA. Edits that
 image-only edits do not.</figcaption>
 </figure>
 
-<h3>6.4 Synthetic-trained edits change the rule on real photographs</h3>
-<p>We apply the edits, trained only on synthetic composites, to YouRefIt with the matched question wording
-(Fig.&nbsp;6):</p>
+<h3>6.4 Real photographs: small changes only</h3>
+<p>We apply the edits, trained only on synthetic composites, to the YouRefIt pairs (Table A1):</p>
 <ul>
-<li><b>F2 and LoRA dir8k reverse the rule.</b> The nearness coefficient goes from +.46 to &minus;.67 and &minus;.52;
-the arm-direction coefficient goes from &minus;.03 to +.44 and +.39 (CIs exclude zero). In the hardest case (hand
-nearest the other object, arm at the target) accuracy rises from .58 to .82&ndash;.84.</li>
-<li><b>Text-only edits partly transfer.</b> F5 is significant on both coefficients but weaker.</li>
-<li><b>Image-only edits do not.</b> F4 is not significant on either.</li>
+<li><b>Accuracy.</b> It changes little. With the training wording the range is .66&ndash;.74 (base .70); with the
+A/B question the LoRA reaches .77 (base .73).</li>
+<li><b>Masked person.</b> Every edit lowers person-masked accuracy toward chance (.50&ndash;.56, base .56&ndash;.60),
+so the edited models rely less on the scene prior.</li>
+<li><b>Coordinate output.</b> The LoRA does not improve it (gesture-only hit .27 &rarr; .23), so the naming fix does
+not reach that output path.</li>
 </ul>
-<p>Overall accuracy barely moves (.70 &rarr; .66&ndash;.74), because the edits <i>trade</i>: they lose where nearness
-and direction both favour the target (.76 &rarr; .64&ndash;.70). The direction readout they add is weaker than the
-proximity readout they suppress. With coordinate output, the LoRA does not improve grounding (hit .27 &rarr; .23), so
-the naming fix does not reach that output path.</p>
-<figure class="half">
-<img src="figs/fig4_yourefit.png" alt="Real photo coefficients">
-<figcaption><b>Figure 6.</b> YouRefIt, 1,000 same-scene pairs, standardised logistic coefficients with
-scene-bootstrap 95% CIs. The base model sits on the nearness axis. Edits trained on synthetic scenes move it to the
-arm-direction side.</figcaption>
-</figure>
+<p>Whether the edits make real-photo answers follow arm direction is open until the causal paste test is
+done.</p>
 
 <h2>7&nbsp;&nbsp;Discussion</h2>
 <div class="box">
@@ -338,7 +330,8 @@ through the answer prefix.</p>
 <p><span class="q">Q2</span> <b>Yes, but unused.</b> Direction is present in mid-layer image tokens and is readable by
 a rank-1 input-dependent edit. The base readout ignores it.</p>
 <p><span class="q">Q3</span> <b>At the readout, L18&ndash;24.</b> The model reads out the object at the end of the
-pointing mark. This holds across cues, scales, two model generations, three answer formats and real photos.</p>
+pointing mark. This holds across cues, scales, two model generations and two answer formats on controlled scenes.
+On real photos the model uses the gesture only weakly; testing the same rule there is in progress.</p>
 </div>
 <p><b>Relation to Kang et al.</b> For spatial relations, the ID is the carrier of the answer. For gesture, the
 analogous tag is a <i>faithful readout of a proximity decision made upstream</i>. Fine-tuning, as in their case,
@@ -346,21 +339,25 @@ strengthens and retargets the existing mechanism (the same tag, rewritten at L22
 <p><b>Limitations.</b></p>
 <ul>
 <li><b>Model families.</b> All models are Qwen. A non-Qwen model is needed.</li>
-<li><b>Real-photo geometry.</b> The arm direction is an elbow&rarr;wrist keypoint ray, a noisy proxy for the finger,
-which may understate direction effects in the base model.</li>
+<li><b>Real photos.</b> The proximity rule is shown causally only on controlled scenes. On real photos it awaits the
+paste test. Our pose keypoints were too unreliable for a geometric analysis (&sect;4.4), and the same-scene pairs are
+not true minimal pairs: the person&rsquo;s position and pose also change.</li>
 <li><b>Free-form answers.</b> These need synonym-aware rescoring.</li>
 <li><b>Patching coverage.</b> Region patching is so far photo-only; the arrow run is queued.</li>
 <li><b>The proximity computation itself.</b> We have localised it, not dissected it. We know where it is decided
 (fingertip tokens &rarr; prefix, L18&ndash;24), but not which components compute &ldquo;nearest&rdquo; rather than
 &ldquo;along the ray&rdquo;.</li>
-<li><b>Accuracy versus rule.</b> Real-photo gains are in the decision rule, not in accuracy.</li>
+<li><b>Side effects of the edits.</b> These are not yet measured on general VQA tasks.</li>
 </ul>
 <p><b>Next steps toward submission.</b></p>
 <ol>
 <li>Head- and path-level patching of the L18&ndash;24 hand-off (fingertip &rarr; prefix) to name the components that
 compute proximity.</li>
 <li>Geometry of the learned rank-1 ReFT directions: what do they read from the fingertip tokens?</li>
-<li>Arrow region patching and LoRA multichoice on arrows (resubmitted 30 Nov).</li>
+<li>A causal test on real photos: paste a wrong object beside the pointing hand, with a control paste elsewhere.
+If pointing direction is analysed, use a validated finger-based pointing estimate, checked against a hand-labelled
+gold set.</li>
+<li>Arrow region patching (running).</li>
 <li>A non-Qwen VLM.</li>
 <li>Rescoring of free-form answers.</li>
 <li>A balanced angle sweep. After fine-tuning, accuracy rises with angular separation (.63 at 20&deg; to .88 at
@@ -386,16 +383,17 @@ logged runs in <code>notes/overnight_2026-11-19.md</code>; figures are regenerat
 <h2>Appendix A&nbsp;&nbsp;Key numbers</h2>
 <div class="tw">
 <table>
-<caption><b>Table A1.</b> YouRefIt, matched prompt, standardised logistic coefficients [95% CI] and accuracy in the
-four nearness &times; direction cells (d = nearest the wrist, a = arm angle; T = target, O = other).</caption>
-<thead><tr><th class="l">Run</th><th>nearness</th><th>direction</th><th>dT&amp;aT</th><th>dT&amp;aO</th><th>dO&amp;aT</th><th>dO&amp;aO</th><th>acc</th></tr></thead>
+<caption><b>Table A1.</b> YouRefIt same-scene pairs (n&nbsp;=&nbsp;1,000), training wording. Acc = frames answered
+correctly; both = both frames of a pair correct; follows = the answer moves toward the new target when the pointing
+changes; masked = the same with the person masked out. No pose keypoints are used.</caption>
+<thead><tr><th class="l">Run</th><th>acc</th><th>both</th><th>follows</th><th>masked acc</th><th>masked follows</th></tr></thead>
 <tbody>
-<tr><td class="l">base</td><td>+.46 [.32, .61]</td><td>&minus;.03 [&minus;.15, .11]</td><td>.76</td><td>.82</td><td>.58</td><td>.68</td><td>.70</td></tr>
-<tr><td class="l">LoRA dir8k</td><td>&minus;.52 [&minus;.75, &minus;.29]</td><td>+.39 [.21, .61]</td><td>.70</td><td>.54</td><td>.82</td><td>.82</td><td>.73</td></tr>
-<tr><td class="l">ReFT F2</td><td>&minus;.67 [&minus;.85, &minus;.51]</td><td>+.44 [.32, .59]</td><td>.64</td><td>.46</td><td>.84</td><td>.78</td><td>.70</td></tr>
-<tr><td class="l">ReFT F5</td><td>&minus;.30 [&minus;.47, &minus;.15]</td><td>+.21 [.09, .35]</td><td>.67</td><td>.63</td><td>.73</td><td>.80</td><td>.71</td></tr>
-<tr><td class="l">ReFT F3</td><td>&minus;.32 [&minus;.53, &minus;.12]</td><td>+.08 [&minus;.07, .25]</td><td>.60</td><td>.58</td><td>.69</td><td>.78</td><td>.66</td></tr>
-<tr><td class="l">ReFT F4</td><td>+.15 [&minus;.01, .31]</td><td>+.09 [&minus;.04, .22]</td><td>.76</td><td>.76</td><td>.69</td><td>.74</td><td>.74</td></tr>
+<tr><td class="l">base</td><td>.70</td><td>.43</td><td>.81</td><td>.56</td><td>.60</td></tr>
+<tr><td class="l">LoRA dir8k</td><td>.73</td><td>.49</td><td>.84</td><td>.51</td><td>.51</td></tr>
+<tr><td class="l">ReFT F2</td><td>.70</td><td>.43</td><td>.84</td><td>.50</td><td>.50</td></tr>
+<tr><td class="l">ReFT F5</td><td>.71</td><td>.46</td><td>.82</td><td>.51</td><td>.53</td></tr>
+<tr><td class="l">ReFT F3</td><td>.66</td><td>.38</td><td>.79</td><td>.51</td><td>.51</td></tr>
+<tr><td class="l">ReFT F4</td><td>.74</td><td>.50</td><td>.86</td><td>.56</td><td>.58</td></tr>
 </tbody></table>
 </div>
 <div class="tw">
@@ -405,7 +403,7 @@ four nearness &times; direction cells (d = nearest the wrist, a = arm angle; T =
 <tbody>
 <tr><td class="l">Qwen3-VL-8B</td><td>.58 / .85 / .97 / .10</td><td>.60 / .88 / .98 / .05</td><td>.71 / 1.0 / 1.0 / .06</td></tr>
 <tr><td class="l">Qwen2.5-VL-7B</td><td>.50 / .78 / .93 / .20</td><td>.50 / .82 / .92 / .15</td><td>.63 / .99 / 1.0 / .15</td></tr>
-<tr><td class="l">Qwen3-VL-32B</td><td>.64 / .93 / 1.0 / .03</td><td>&ndash;</td><td>&ndash;</td></tr>
+<tr><td class="l">Qwen3-VL-32B</td><td>.64 / .93 / 1.0 / .03</td><td>&ndash;</td><td>.76 / 1.0 / 1.0 / .07</td></tr>
 </tbody></table>
 </div>
 </body>

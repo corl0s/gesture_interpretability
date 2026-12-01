@@ -927,3 +927,11 @@ R0 grounding (model outputs a point), gesture-only prompt (no sentence): hit .26
    (target when tip-nearest != target .126 -> .504) | near .961 -> .911 | touch .984 -> .897. Free: foil .024/.523 ->
    .170/.182. -> As on photo: the LoRA removes most of the nearest-object pull on the untrained arrow too, but about half
    goes to "other". In open choice it is partly "not the nearest", not full ray-following.
+   R2 EXAMPLES (patch 19, r2_examples.py; PNGs on SCC results_scaled/qwen3vl-8b/r2_examples/{g_base,g_reftF2}).
+   Cell n/right/wrong base: dT_aT 668/506/162, dT_aO 331/271/60, dO_aT 568/331/237, dO_aO 432/293/139;
+   F2: 668/429/239, 331/152/179, 568/475/93, 432/337/95. Clean base failure: brush vs cup (arm 21 vs 58 deg at the
+   brush, wrist 306 px from the cup vs 579) -> answered cup. F2 successes in the dO_aT cell: stool vs bag (1 vs 59 deg),
+   paper box vs chair (36 vs 85). CAVEAT seen in the frames: many cells are set by near-ties (93 vs 90 deg, 294 vs
+   295 px), many arm angles are > 60 deg to both objects (the ray aims at neither), and the wrist sometimes lies inside
+   the other object's box. -> Rerun r2 on a "clear pointing" subset (min angle < 30 deg, angle gap > 20 deg) as a
+   robustness check on the direction coefficient.

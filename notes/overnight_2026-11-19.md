@@ -1098,3 +1098,12 @@ single-token bottleneck.
    .87/.87; same-layer random heads ~.04. Heads in the same layer push in opposite directions.
 4. Hand-off layer is cue-independent (region patching: prefix .23/.58/.89 at L20/22/24 for arrow; .37/.65/.92 photo).
 Remaining for completeness: tie the rank-1 ReFT repair to these layers/heads; non-Qwen model; gaze-heads overlap (needs user OK on SCC).
+
+## 2026-12-02: real photos, step 1: fingertip detection (r6, MediaPipe Hands; 9072281; YouRefIt test, 1251 frames)
+- A hand was found in 1046 frames (.84).
+- Index ray MCP->TIP: passes through the target box .63; within 15 deg .46, within 30 deg .65; median angle 16.7 deg.
+  (PIP->TIP .62 / 19.0 deg; WRIST->TIP .60 / 18.9 deg.) The withdrawn Keypoint R-CNN elbow->wrist ray: within 15 deg .18, median 71 deg.
+- SCC eyeballed the contact sheet: the HIT tiles start at the extended index finger and run through the target. In about half of
+  the MISS tiles, the wrong hand (hanging at the side) was picked: max ext_score is the weak point, not the landmarks.
+- 658 validated frames (the ray hits the target) are used to build the paste pairs. Selection uses the GT box (validation only).
+- r7 full run 9072323 is on hold until the user approves a 1-pair preview (9072332). Extra preview 9072331 is held; qdel needs user OK.

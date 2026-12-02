@@ -36,6 +36,7 @@ WINDOWS = {"0-5": range(0, 6), "6-11": range(6, 12), "12-17": range(12, 18), "18
            "24-29": range(24, 30), "30-35": range(30, 36), "0-35": range(0, 36)}
 MAIN_Q, MAIN_K = ("text", "last"), ("TIP", "HAND", "FOIL", "TARGET", "RANDOM", "IMAGE")
 EXTRA_Q, EXTRA_K = ("question", "prefix"), ("TIP", "IMAGE")
+FOCUS_K = ("TIP", "TIPHAND", "TIPBIG", "RANDOMBIG", "IMAGE")
 
 
 def install_knockout(vlm):
@@ -91,6 +92,8 @@ def main():
     p.add_argument("--lora", default="")
     p.add_argument("--out_tag", default="")
     p.add_argument("--save_every", type=int, default=5)
+    p.add_argument("--focus", action="store_true", help="text queries only, keys TIP / TIPHAND (tip disc + cue pixels) / "
+                   "TIPBIG (disc of 2x radius) / RANDOMBIG (background, size-matched to TIPHAND) / IMAGE")
     args = p.parse_args()
     vlm = load_vlm(args); vlm.answer_aliases = {}
     if args.lora:
@@ -112,8 +115,9 @@ def main():
     last = {n: vlm.tok.tokenize(" " + n)[-1] for n in names}
     ok = lambda a, b: first[a] != first[b] and last[a] != last[b]
     cw = G.CUE_WORD[args.cue]; prefix = G.PREFIX.format(cue=cw)
-    conds = [(q, k, w) for q in MAIN_Q for k in MAIN_K for w in WINDOWS] + \
-            [(q, k, w) for q in EXTRA_Q for k in EXTRA_K for w in WINDOWS]
+    groups = ([("text", FOCUS_K)] if args.focus else
+              [(q, MAIN_K) for q in MAIN_Q] + [(q, EXTRA_K) for q in EXTRA_Q])
+    conds = [(q, k, w) for q, ks in groups for k in ks for w in WINDOWS]
 
     def ld(enc, ids, layers=(), q=None, k=None):
         st.update(layers=set(layers), q=q, k=k)
@@ -175,6 +179,14 @@ def main():
                                  "TARGET": _positions_from_pred(vlm, enc, lambda z: _rect_overlap(z, tbox)),
                                  "RANDOM": bg[torch.randperm(len(bg), generator=gen)[:len(tipk)]],
                                  "IMAGE": enc.image_pos.clone()}
+                        if args.focus:
+                            ksets["TIPHAND"] = torch.unique(torch.cat([tipk, ksets["HAND"]]))
+                            ksets["TIPBIG"] = _positions_from_pred(
+                                vlm, enc, lambda z: _disk_overlap(z, tip[cond], 2 * args.tip_radius))
+                            bg2 = _positions_from_pred(vlm, enc, lambda z: not _rect_mask_overlap(masks[cond], *z)
+                                                       and not any(_rect_overlap(z, bx) for bx in boxes)
+                                                       and not _disk_overlap(z, tip[cond], 2 * args.tip_radius))
+                            ksets["RANDOMBIG"] = bg2[torch.randperm(len(bg2), generator=gen)[:len(ksets["TIPHAND"])]]
                         o[cond] = (enc, qsets, ksets)
                     orders.append(o)
                 base = {c: sum(ld(o[c][0], o["ids"]) for o in orders) for c in ("clean", "corrupt")}
@@ -213,7 +225,8 @@ def main():
                                            "acc_corrupt": float(vals["corrupt"] > 0), "acc_clean": float(vals["clean"] > 0)}
                 rows.append({"pair": key, "scene": si, "origin": origin, "target": T, "foil": F, "hand": sc.hand,
                              "ld_clean": base["clean"], "ld_corrupt": base["corrupt"],
-                             "n_tip": int(len(orders[0]["corrupt"][2]["TIP"])), "res": res})
+                             "n_tip": int(len(orders[0]["corrupt"][2]["TIP"])),
+                             "n_keys": {k: int(len(v)) for k, v in orders[0]["corrupt"][2].items()}, "res": res})
                 done.add(key); n_new += 1
                 if args.save_every and n_new % args.save_every == 0:
                     save()
@@ -226,8 +239,8 @@ def main():
     save(final=True, summary=summary)
     print(f"pairs={len(rows)} skipped={skipped}")
     print("query|key        " + "  ".join(f"{w:>11s}" for w in WINDOWS) + "   (median fixed / damage)")
-    for q in MAIN_Q + EXTRA_Q:
-        for k in (MAIN_K if q in MAIN_Q else EXTRA_K):
+    for q, ks in groups:
+        for k in ks:
             cells = [f"{summary[f'{q}|{k}|{w}']['fixed']['median']}/{summary[f'{q}|{k}|{w}']['damage']['median']}"
                      for w in WINDOWS]
             print(f"{q:8s}|{k:7s} " + "  ".join(f"{c:>11s}" for c in cells))

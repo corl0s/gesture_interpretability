@@ -1,0 +1,10 @@
+<section id="model7b" class="alt">
+<p class="eyebrow">Second model · Qwen2.5-VL-7B</p>
+<h2>Same read-in layers, but the older model also reads object identity directly</h2>
+<div class="cols">
+<div class="card stage" style="--i:0"><p class="big ray">.88</p><h3>Error fixed by blocking text → image at L14–18</h3><p class="txt">With only .11 damage to correct answers: a sharper read-in window than 8B</p></div>
+<div class="card stage" style="--i:1"><p class="big foil">.22</p><h3>Fixed by blocking the foil box alone</h3><p class="txt">In 8B this is about 0. Blocking the target box hurts (−.14), so 7B uses object identity</p></div>
+<div class="card stage" style="--i:2"><p class="big">.16</p><h3>Fixed by blocking the fingertip</h3><p class="txt">About the same as 8B (.13–.29)</p></div>
+</div>
+<aside>Knockout only for 7B so far (photo hand, 80 pairs, all 28 layers, windows rescaled). The common part across both models: text reads the fingertip region in the middle layers. The difference: 7B also routes through the foil object’s own tokens. Head patching and the probe have not been run on 7B yet.</aside>
+</section>

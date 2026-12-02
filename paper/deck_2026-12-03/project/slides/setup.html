@@ -1,0 +1,35 @@
+<section id="setup" class="alt">
+<p class="eyebrow">Setup</p>
+<h2>Minimal pairs: same hand, same direction, different fingertip position</h2>
+<div class="cols">
+<div class="col" style="flex:1.1">
+<svg aria-label="Two panels. Left, clean: a hand points along a blue ray to the target, fingertip far from every object. Right, corrupt: the same direction, but the fingertip stops next to an orange foil object." width="880" height="460" viewBox="0 0 880 460">
+<rect x="0" y="0" width="420" height="460" rx="16" fill="#FFFDF8" stroke="#D6D0C4" stroke-width="2"/>
+<rect x="460" y="0" width="420" height="460" rx="16" fill="#FFFDF8" stroke="#D6D0C4" stroke-width="2"/>
+<rect x="290" y="70" width="80" height="80" rx="10" fill="#1D5FA8"/>
+<rect x="150" y="300" width="80" height="80" rx="10" fill="#A3A9B4"/>
+<rect x="290" y="300" width="80" height="80" rx="10" fill="#C2410C" opacity="0.85"/>
+<line x1="60" y1="400" x2="150" y2="270" stroke="#14213D" stroke-width="18" stroke-linecap="round"/>
+<line x1="150" y1="270" x2="320" y2="125" stroke="#1D5FA8" stroke-width="4" stroke-dasharray="10 10"/>
+<circle cx="150" cy="270" r="10" fill="#14213D"/>
+<rect x="750" y="70" width="80" height="80" rx="10" fill="#1D5FA8"/>
+<rect x="610" y="300" width="80" height="80" rx="10" fill="#A3A9B4"/>
+<rect x="750" y="300" width="80" height="80" rx="10" fill="#C2410C" opacity="0.85"/>
+<line x1="560" y1="420" x2="700" y2="250" stroke="#14213D" stroke-width="18" stroke-linecap="round"/>
+<line x1="700" y1="250" x2="790" y2="140" stroke="#1D5FA8" stroke-width="4" stroke-dasharray="10 10"/>
+<circle cx="700" cy="250" r="10" fill="#14213D"/>
+<circle cx="700" cy="250" r="64" fill="none" stroke="#C2410C" stroke-width="3" stroke-dasharray="6 8"/>
+</svg>
+<div style="display:flex; flex-direction:row; gap:40px; width:880px">
+<p class="small" style="width:420px"><b>Clean (far):</b> fingertip far from every object; the ray hits the <span class="rayc"><b>target</b></span>.</p>
+<p class="small" style="width:420px"><b>Corrupt (foil-side):</b> same direction; fingertip stops 110 px from a <span class="foilc"><b>foil</b></span>.</p>
+</div>
+</div>
+<div class="col" style="flex:0.9; gap:28px">
+<div><h3>Cues</h3><p class="txt">Photo hand, cartoon hand, arrow</p></div>
+<div><h3>Models</h3><p class="txt">Qwen3-VL-8B (36 layers, main); Qwen2.5-VL-7B; Qwen3-VL-32B for behaviour</p></div>
+<div><h3>Metric</h3><p class="txt">Logit difference, target − foil, summed over both name orders. Pairs kept when clean &gt; 0 &gt; corrupt.</p></div>
+</div>
+</div>
+<aside>Synthetic scenes with Kang et al. objects in a grid; the hand is composited in. Pairs differ only in where the fingertip stops, so any difference in the internal state is caused by fingertip position, not by direction. The orange circle marks the fingertip region used later (TIP tokens, 64 px radius).</aside>
+</section>

@@ -1,0 +1,16 @@
+<section id="knockout" class="alt">
+<p class="eyebrow">Attention knockout · is the route needed?</p>
+<h2>Blocking the text’s view of the fingertip fixes the error specifically, but only partly</h2>
+<table class="t">
+<tr><th style="width:38%">Text tokens blocked from…</th><th style="width:12%; text-align:right">Tokens</th><th style="width:25%; text-align:right">Photo: fixed / damage</th><th style="width:25%; text-align:right">Arrow: fixed / damage</th></tr>
+<tr><td>Fingertip disc</td><td style="text-align:right">16</td><td style="text-align:right">.29 / .07</td><td style="text-align:right">.13 / .05</td></tr>
+<tr><td>Fingertip + hand</td><td style="text-align:right">16+</td><td style="text-align:right">.33 / .09</td><td style="text-align:right">.16 / .06</td></tr>
+<tr><td>Fingertip disc, 2× radius</td><td style="text-align:right">42</td><td style="text-align:right">.42 / .15</td><td style="text-align:right">.28 / .20</td></tr>
+<tr><td>Random background, same size</td><td style="text-align:right">16</td><td style="text-align:right">0 / 0</td><td style="text-align:right">0 / 0</td></tr>
+<tr><td>Foil box / target box</td><td style="text-align:right">–</td><td style="text-align:right">.06 / −.02 · −.02 / .02</td><td style="text-align:right">.02 / 0 · −.01 / .01</td></tr>
+<tr><td>Whole image</td><td style="text-align:right">784</td><td style="text-align:right">.64 / .36</td><td style="text-align:right">.57 / .43</td></tr>
+</table>
+<p class="small" style="margin-top:20px"><b>Fixed:</b> share of the error removed in foil-side images. <b>Damage:</b> share of the correct answer lost in clean images. All layers, median over 80 pairs; the effect comes from L12–23.</p>
+<p class="txt" style="margin-top:24px">Specific (random tokens do nothing) but spread around the fingertip.</p>
+<aside>Whole-image blocking removes a lot of the error but damages correct answers almost as much, so it is not evidence for a pointing route. The specific evidence is the fingertip rows against the size-matched random row. Photo concentrates the signal near the tip more than arrow does. Last-token queries read almost nothing from the image; question tokens do most of the reading, which matches head patching. Self-check: an empty knockout reproduces the baseline exactly.</aside>
+</section>

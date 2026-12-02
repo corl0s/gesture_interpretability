@@ -1,0 +1,14 @@
+<section id="repair">
+<p class="eyebrow">Repair</p>
+<h2>Rank-1 edits at the read-in layers fix it</h2>
+<div class="cols">
+<div class="card stage" style="--i:0"><p class="tag ray">Rank 1 · L12–21 · image + text</p><p class="big ray">.98+</p><p class="txt">Photo hand, every placement including foil-side</p></div>
+<div class="card stage" style="--i:1"><p class="tag ray">Same edit, arrow cue</p><p class="big ray">.92+</p><p class="txt">Never trained on arrows</p></div>
+<div class="card stage" style="--i:2"><p class="tag">Fixed steering vector</p><p class="big foil">fails</p><p class="txt">Adding one mean direction does not work: the fix must depend on the input</p></div>
+</div>
+<div class="cols" style="margin-top:40px; flex:0">
+<div class="col"><h3>Why this fits the mechanism</h3><p class="txt">It acts on L12–21, where text reads the fingertip. Editing only text tokens also works: the direction is in the image; the readout fails.</p></div>
+<div class="col"><h3>Not yet shown</h3><p class="txt">That it changes what heads 22:10 and 23:26 carry. Real photos: accuracy moves only −4 to +3.5 points.</p></div>
+</div>
+<aside>LoReFT, rank 1, 20 edits (10 layers × image and text positions), trained on 8k synthetic pairs. Numbers are accuracy on synthetic test scenes (F2 run). An image-only rank-1 edit solves photo and cartoon but leaves arrow foil-side at about .70, so the text positions matter for transfer across cues. On YouRefIt real photos the effect on accuracy is small; this is a limitation to state openly.</aside>
+</section>

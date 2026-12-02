@@ -1,0 +1,13 @@
+<section id="caveats" class="alt">
+<p class="eyebrow">Caveats and what was withdrawn</p>
+<h2>What these results do not show</h2>
+<table class="t">
+<tr><th style="width:34%">Issue</th><th style="width:66%">Status</th></tr>
+<tr><td>Synthetic scenes only</td><td>The real-photo geometry analysis was withdrawn: the pose-estimator pointing ray was within 15° of the target only 18% of the time.</td></tr>
+<tr><td>Heads chosen on the test pairs</td><td>Checked: held-out scenes give .92 vs .93, and the set transfers to arrows (.87).</td></tr>
+<tr><td>“Tip-to-target offset” decoding</td><td>Withdrawn: fingertip position alone explains it (R² .72 vs .77).</td></tr>
+<tr><td>Knockout baseline</td><td>Fixed: baseline and knockout now use the same attention kernel; an empty knockout matches exactly.</td></tr>
+<tr><td>Only Qwen models</td><td>Open: 7B already differs (reads object identity); a non-Qwen model is needed.</td></tr>
+</table>
+<aside>Worth saying out loud: two analyses were dropped after controls (keypoint ray on real photos, tip-to-target offset). The remaining claims each survived a matched control: size-matched random tokens, same-layer random heads, held-out scenes, position-only decoding.</aside>
+</section>

@@ -1,0 +1,11 @@
+<section id="behaviour">
+<p class="eyebrow">Point 1 · behaviour (supporting)</p>
+<h2>Move the fingertip next to another object and the model names that object</h2>
+<div class="cols">
+<div class="card stage" style="--i:0"><p class="big foil">.79</p><h3>Fingertip-near object chosen</h3><p class="txt">Photo hand, foil-side, 5-way choice (arrow: .84)</p></div>
+<div class="card stage" style="--i:1"><p class="big ray">.03</p><h3>Pointed-at target chosen</h3><p class="txt">Same images (arrow: .02). Other objects: .18</p></div>
+<div class="card stage" style="--i:2"><p class="big">.07</p><h3>Scale does not fix it</h3><p class="txt">Qwen3-VL-32B accuracy, arrow, foil-side (.76 when the fingertip is far)</p></div>
+</div>
+<p class="note">EgoPoint-Bench reports this failure observationally (“referential hallucination”); here it is produced by a controlled manipulation, which is what makes the mechanism analysis possible.</p>
+<aside>This is the behavioural hook, not the contribution. The point to make: we can turn the failure on and off with one variable (fingertip position), which gives clean minimal pairs for patching.</aside>
+</section>

@@ -1,0 +1,13 @@
+<section id="related">
+<p class="eyebrow">Related work</p>
+<h2>What is new here: a causal, layer- and head-level account of a pointing failure</h2>
+<table class="t">
+<tr><th style="width:36%">Work</th><th style="width:64%">Relation to ours</th></tr>
+<tr><td>EgoPoint-Bench</td><td>Observes “referential hallucination” on egocentric pointing; no mechanism. We reproduce it under control.</td></tr>
+<tr><td>Knowing Isn’t Always Saying (2608.22916)</td><td>Information present inside but not used in the answer. Our probe is a concrete case: the ray is decodable, the tip is read out.</td></tr>
+<tr><td>Pathways of Visual Information Flow (2607.03358)</td><td>Direct vs text-mediated routes. Pointing goes the text-mediated way: question tokens, then answer prefix.</td></tr>
+<tr><td>Gaze Heads (2606.14703)</td><td>Gaze-following heads in Qwen3-VL-8B at L20–28. Overlap with our movers (L21–23) is untested.</td></tr>
+<tr><td>Signals Are Present, Predictions Fail (2603.02865)</td><td>Same pattern in another domain: decodable signal, wrong prediction.</td></tr>
+</table>
+<aside>No prior work found that does causal patching of gesture or pointing grounding in a VLM (literature check 30 Nov). The gaze-heads comparison is cheap with their released discovery script, pending your OK to run third-party code on SCC.</aside>
+</section>

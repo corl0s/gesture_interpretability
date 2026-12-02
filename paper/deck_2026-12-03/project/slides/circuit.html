@@ -1,0 +1,18 @@
+<section id="circuit">
+<p class="eyebrow">Putting it together</p>
+<h2>The pointing pathway in Qwen3-VL-8B</h2>
+<div style="display:flex; flex-direction:row; align-items:center; gap:0px; margin-top:24px">
+<div class="card stage" style="--i:0; width:340px"><p class="tag">Image · all layers</p><h3>Fingertip tokens</h3><p class="txt">Hold the pointing direction, but turn into “the nearest object” by L22–24</p></div>
+<x-connector style="width:72px; color:#14213D; border-width:3px"></x-connector>
+<div class="card stage" style="--i:1; width:340px"><p class="tag">Read-in · L12–23</p><h3>Question tokens</h3><p class="txt">Read the image around the fingertip; head 18:15 attends to the tip</p></div>
+<x-connector style="width:72px; color:#14213D; border-width:3px"></x-connector>
+<div class="card stage" style="--i:2; width:340px"><p class="tag ray">Movers · L21–23</p><h3>Answer prefix</h3><p class="txt">Heads 22:10, 23:26, 21:18 write it into the text the answer is read from</p></div>
+<x-connector style="width:72px; color:#14213D; border-width:3px"></x-connector>
+<div class="card stage" style="--i:3; width:300px; background:#14213D; border-color:#14213D"><p class="tag" style="color:#F0A070">Output</p><h3 style="color:#F7F5F0">Nearest object named</h3><p class="txt" style="color:#C9D3E3">Not the one along the ray</p></div>
+</div>
+<div class="cols" style="margin-top:56px; flex:0">
+<div class="col"><h3>Evidence for each arrow</h3><p class="txt">Region patching places the hand-off at L20–24. Knockout shows the read-in is needed and specific. Head patching names the movers.</p></div>
+<div class="col"><h3>Where it fails</h3><p class="txt">Not in vision: direction is decodable throughout. The failure is in what the read-in picks up and the movers carry.</p></div>
+</div>
+<aside>The diagram is a summary of four experiments, not a single measurement. Q1 answer: the object tokens are never on this path. Q2: there is a dedicated route that does not go through object identity. Q3: the break is the content of the fingertip tokens at the moment the movers read them.</aside>
+</section>

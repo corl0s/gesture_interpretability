@@ -1,0 +1,16 @@
+<section id="heads" class="alt">
+<p class="eyebrow">Head patching · which components move it</p>
+<h2>Ten heads at layers 17–25 carry it</h2>
+<div class="bars" style="margin-top:8px">
+<div class="barrow stage" style="--i:0"><p class="barname">Top-10 heads, scenes used to pick them</p><div class="bar" style="width:837px"></div><p class="barval">.93</p></div>
+<div class="barrow stage" style="--i:1"><p class="barname">Same heads, new scenes (held out)</p><div class="bar" style="width:828px"></div><p class="barval">.92</p></div>
+<div class="barrow stage" style="--i:2"><p class="barname">Same photo heads, arrow cue</p><div class="bar" style="width:783px"></div><p class="barval">.87</p></div>
+<div class="barrow stage" style="--i:3"><p class="barname">10 random heads, same layers</p><div class="bar grey" style="width:36px"></div><p class="barval">.04</p></div>
+</div>
+<p class="small" style="margin-top:24px">Share of the effect restored when only these heads are patched (median over 60 pairs; photo hand unless noted). Patching the other way, clean ← corrupt, induces the error: .95 / .89 / .87.</p>
+<div class="cols" style="margin-top:32px; flex:0">
+<div class="card"><p class="tag">Reader · head 18:15</p><p class="txt">Looks straight at the fingertip from the answer text: attention .14 on it vs .006 on the target.</p></div>
+<div class="card"><p class="tag ray">Movers · 22:10, 23:26, 21:18</p><p class="txt">Put ≤ .003 attention on the image: they pass on what earlier text positions already hold.</p></div>
+</div>
+<aside>Top-10 (photo, after-image positions): 22:10, 19:21, 18:15, 22:11, 23:26, 17:4, 21:18, 23:30, 21:11, 25:12. Arrow’s own top-10 shares 7 of these. Selection bias is small: held-out .92 vs .93. Patching all heads of a layer together is often weaker than the best single head, or negative (L25 −.18), so heads in the same layer push in opposite directions; that is why a layer-level view understates the circuit.</aside>
+</section>

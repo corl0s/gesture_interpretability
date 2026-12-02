@@ -66,6 +66,8 @@ def main():
     p.add_argument("--positions", default="prefix", choices=["prefix", "after_image"])
     p.add_argument("--min_gap", type=float, default=1.0)
     p.add_argument("--top_k", type=int, default=10)
+    p.add_argument("--eval_heads", default="", help="held-out test: comma list L:h; skips the single-head grid and only "
+                   "evaluates this set (plus matched/any random sets) on these pairs")
     p.add_argument("--n_obj", type=int, default=5, help="objects per scene (b3 scripts' --k)")
     p.add_argument("--tip_radius", type=float, default=64.0)
     p.add_argument("--no_attention", action="store_true")
@@ -170,7 +172,7 @@ def main():
         if abs(gap) < args.min_gap:
             skipped["gap"] += 1; continue
         grid, all_heads = {}, {}
-        for L in layers:
+        for L in ([] if args.eval_heads else layers):
             for h in range(H):
                 pl = sum(run(o["corrupt"], o["pos"], o["ids"], src=o["cc"], heads={L: (h,)}) for o in orders)
                 grid[f"{L}:{h}"] = (pl - corrupt_ld) / gap
@@ -185,9 +187,14 @@ def main():
     save()
     if not rows:
         print("no pairs"); return
-    by_head = {f"{L}:{h}": [r["grid"][f"{L}:{h}"] for r in rows] for L in layers for h in range(H)}
-    rank = sorted(by_head, key=lambda x: np.median(by_head[x]), reverse=True)
-    top = rank[:args.top_k]
+    if args.eval_heads:  # held-out: the head set was chosen on other pairs
+        by_head = {}
+        top = [x.strip() for x in args.eval_heads.split(",") if x.strip()]
+        rank = top + [f"{L}:{h}" for L in layers for h in range(H) if f"{L}:{h}" not in top]
+    else:
+        by_head = {f"{L}:{h}": [r["grid"][f"{L}:{h}"] for r in rows] for L in layers for h in range(H)}
+        rank = sorted(by_head, key=lambda x: np.median(by_head[x]), reverse=True)
+        top = rank[:args.top_k]
     rr = random.Random(args.seed)
     matched = []
     for x in top:  # a random non-top head from the same layer as each top head
@@ -196,8 +203,9 @@ def main():
     anyrand = rr.sample([x for x in rank if x not in top], len(top))
     sets = {"top": top, "matched_random": matched, "any_random": anyrand}
     summary = {"heads": {x: stats(v) for x, v in by_head.items()}, "ranking": rank[:50],
-               "layers_all_heads": {str(L): stats([r["all_heads"][str(L)] for r in rows]) for L in layers},
-               "sets": sets}
+               "layers_all_heads": {} if args.eval_heads else
+               {str(L): stats([r["all_heads"][str(L)] for r in rows]) for L in layers},
+               "sets": sets, "held_out": bool(args.eval_heads)}
 
     def byL(hs):
         d = {}
@@ -225,7 +233,7 @@ def main():
     save(summary=summary)
     print(f"pairs={len(rows)} skipped={skipped}")
     print("layer  best-head  median   all-heads")
-    for L in layers:
+    for L in ([] if args.eval_heads else layers):
         b = max((f"{L}:{h}" for h in range(H)), key=lambda x: np.median(by_head[x]))
         print(f"L{L:2d}  {b:>6s}  {np.median(by_head[b]):7.3f}  {summary['layers_all_heads'][str(L)]['median']:7.3f}")
     print("top:", ", ".join(top))

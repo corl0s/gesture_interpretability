@@ -9,8 +9,8 @@ Per condition and pair:
 Query sets: text (every token after the image), question (text minus the forced prefix), prefix (forced answer
 prefix incl. the last token), last (final token). Key sets, from each image's own geometry: TIP (disc around the
 fingertip), HAND (cue pixels), FOIL / TARGET (object boxes), RANDOM (background tokens, size-matched to TIP), IMAGE.
-Implementation: the text layers' SDPA attention function is wrapped; for an active layer an explicit causal mask with
-the blocked (query, key) entries is passed to torch SDPA. The vision tower is untouched.
+Implementation: the text layers' SDPA attention function is wrapped; every text layer (baseline included) uses an explicit causal mask, and in an active layer that mask also has
+the blocked (query, key) entries. The vision tower is untouched.
 """
 import hashlib
 import json
@@ -50,8 +50,10 @@ def install_knockout(vlm):
     st = {"layers": set(), "q": None, "k": None, "hits": 0}
 
     def wrapped(module, query, key, value, attention_mask, dropout=0.0, scaling=None, is_causal=None, **kw):
+        # Every text layer goes through the same explicit-mask SDPA path, knockout or not, so baselines and knockouts
+        # share one kernel (switching kernels alone moves LD by ~0.25 in bf16). Blocking only happens in active layers.
         L = text_ids.get(id(module))
-        if L is None or L not in st["layers"]:
+        if L is None:
             return orig(module, query, key, value, attention_mask, dropout=dropout, scaling=scaling,
                         is_causal=is_causal, **kw)
         b, _, s, _ = query.shape
@@ -59,13 +61,17 @@ def install_knockout(vlm):
         assert b == 1 and s == sk, "knockout supports a single prefill pass only"
         neg = torch.finfo(query.dtype).min
         mask = torch.full((s, sk), neg, dtype=query.dtype, device=query.device).triu(1)
-        qi, ki = st["q"].to(query.device), st["k"].to(query.device)
-        mask[qi[:, None], ki[None, :]] = neg
+        if L in st["layers"] and st["q"] is not None and st["k"] is not None and len(st["k"]):
+            qi, ki = st["q"].to(query.device), st["k"].to(query.device)
+            mask[qi[:, None], ki[None, :]] = neg
         out = Fn.scaled_dot_product_attention(query, key, value, attn_mask=mask[None, None], dropout_p=0.0,
                                               scale=scaling, enable_gqa=query.shape[1] != key.shape[1])
         st["hits"] += 1
         return out.transpose(1, 2).contiguous(), None
     ALL_ATTENTION_FUNCTIONS[impl] = wrapped
+    st.update(orig=orig, wrapped=wrapped)
+    global ALL_ATTN, ATTN_IMPL
+    ALL_ATTN, ATTN_IMPL = ALL_ATTENTION_FUNCTIONS, impl
     return st
 
 
@@ -181,13 +187,21 @@ def main():
                     h0 = st["hits"]; ld(orders[0]["corrupt"][0], orders[0]["ids"], WINDOWS["0-35"],
                                         orders[0]["corrupt"][1]["last"], orders[0]["corrupt"][2]["IMAGE"])
                     assert st["hits"] - h0 == vlm.n_layers, f"knockout wrapper fired {st['hits'] - h0} times"
-                    # an active wrapper with nothing blocked must reproduce the unmodified forward
+                    # an active window with nothing blocked must equal the baseline exactly (same kernel everywhere)
                     o0 = orders[0]
                     same = ld(o0["corrupt"][0], o0["ids"], WINDOWS["0-35"], o0["corrupt"][1]["last"],
                               torch.zeros(0, dtype=torch.long))
                     plain = ld(o0["corrupt"][0], o0["ids"])
-                    assert abs(same - plain) < 0.1, f"explicit-mask forward differs from the model's own: {same} vs {plain}"
-                    print(f"knockout self-check ok: {same:.3f} vs {plain:.3f}")
+                    assert abs(same - plain) < 1e-3, f"empty knockout differs from baseline: {same} vs {plain}"
+                    # and the explicit-mask path must stay close to the model's own kernel (bf16 rounding only)
+                    ALL_ATTN[ATTN_IMPL] = st["orig"]
+                    try:
+                        native = ld(o0["corrupt"][0], o0["ids"])
+                    finally:
+                        ALL_ATTN[ATTN_IMPL] = st["wrapped"]
+                    assert abs(plain - native) < max(0.5, 0.1 * abs(gap)), \
+                        f"explicit-mask path far from native kernel: {plain} vs {native}"
+                    print(f"knockout self-check ok: empty {same:.3f} = base {plain:.3f}; native kernel {native:.3f}")
                     checked = True
                 res = {}
                 for q, k, w in conds:

@@ -203,6 +203,24 @@ def main():
             Yb = [r["corrupt"]["dir"] for r in recs] + [r["clean"]["dir"] for r in recs]
             dec["direction"].append(ridge_cv(Xb, Yb, np.concatenate([groups, groups])))
         out["decode"][src] = dec
+    # position-only control: the same targets decoded from a cubic polynomial of the fingertip's (x, y) alone. If this
+    # matches the TIP/HAND R2, the token decoding says nothing beyond where the fingertip is.
+    def geo(xy):
+        x, y = xy[0] / 1000.0, xy[1] / 1000.0
+        return [x, y, x * x, y * y, x * y, x ** 3, y ** 3, x * x * y, x * y * y]
+    small = (1e-4, 1e-3, 1e-2, 1e-1, 1e0, 1e1)
+    try:
+        Gc = [geo(r["corrupt"]["tip_xy"]) for r in recs]
+        off = lambda r, k: (r["corrupt"][k][0] - r["corrupt"]["tip_xy"][0], r["corrupt"][k][1] - r["corrupt"]["tip_xy"][1])
+        out["decode"]["GEO_tip_xy"] = {
+            "nearest_xy": ridge_cv(Gc, [off(r, "near_xy") for r in recs], groups, small),
+            "target_xy": ridge_cv(Gc, [off(r, "target_xy") for r in recs], groups, small),
+            "direction": ridge_cv(Gc + [geo(r["clean"]["tip_xy"]) for r in recs],
+                                  [r["corrupt"]["dir"] for r in recs] + [r["clean"]["dir"] for r in recs],
+                                  np.concatenate([groups, groups]), small)}
+    except Exception as e:  # never lose the main results to the control
+        print(f"position-only control failed: {e!r}")
+        out["decode"]["GEO_tip_xy"] = {"nearest_xy": None, "target_xy": None, "direction": None}
     od = out_dir(args, "gesture_tipprobe"); path = os.path.join(od, f"{args.cue}{args.out_tag}.json")
     save_json(out, path)
     print(f"near-is-foil (corrupt) {out['corrupt_near_is_foil']}  near-is-target (clean) {out['clean_near_is_target']}")
@@ -211,6 +229,8 @@ def main():
         rc, rl, d = out["retrieval"]["corrupt"], out["retrieval"]["clean"], out["decode"]
         print(f"L{L:2d}   {rc['nearest'][L]:.3f} / {rc['target'][L]:.3f}          {rl['nearest'][L]:.3f} / {rl['target'][L]:.3f}"
               f"          {d['TIP']['nearest_xy'][L]} / {d['TIP']['target_xy'][L]}      {d['HAND']['direction'][L]}")
+    g = out["decode"]["GEO_tip_xy"]
+    print(f"position-only control (tip x,y cubic): near {g['nearest_xy']}  target {g['target_xy']}  dir {g['direction']}")
     print(f"saved {path}")
 
 

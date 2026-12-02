@@ -1,0 +1,12 @@
+<section id="risks">
+<p class="eyebrow">What could go wrong</p>
+<h2>Main risks and how I plan to handle them</h2>
+<table class="t">
+<tr><th style="width:34%">Risk</th><th style="width:66%">Plan</th></tr>
+<tr><td>Results hold only on synthetic scenes</td><td>Real-photo tests now running with a validated fingertip detector; the earlier real-photo analysis was withdrawn because its arm detector was wrong.</td></tr>
+<tr><td>The fix learns a layout shortcut</td><td>Test on real photos, with the hand removed, and on new layouts; check it changes the 10 heads.</td></tr>
+<tr><td>Specific to Qwen</td><td>Qwen2.5-VL-7B already differs in part; add one non-Qwen family in Part 2.</td></tr>
+<tr><td>Someone publishes the same analysis first</td><td>Literature check (30 Nov): no causal study of pointing in VLMs yet; aim for the January deadline.</td></tr>
+</table>
+<aside>Two analyses have already been dropped after controls (the keypoint arm ray on real photos, and decoding the tip-to-target offset). Every claim that remains passed a matched control: size-matched random tokens, same-layer random heads, held-out scenes, position-only decoding.</aside>
+</section>

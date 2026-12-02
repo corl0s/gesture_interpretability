@@ -1,0 +1,11 @@
+<section id="why_fail" class="alt">
+<p class="eyebrow">Why this problem</p>
+<h2>Current models are bad at it, and scale does not fix it</h2>
+<div class="cols">
+<div class="card stage" style="--i:0"><p class="big foil">58%</p><h3>Qwen3-VL-8B on real egocentric pointing</h3><p class="txt">Humans: 96%. Common errors: picking the nearest object, ignoring the gesture (EgoPoint-Bench)</p></div>
+<div class="card stage" style="--i:1"><p class="big foil">.79</p><h3>Picks the object at the fingertip</h3><p class="txt">My controlled test: the pointed-at object only .03 once the fingertip stops next to another one</p></div>
+<div class="card stage" style="--i:2"><p class="big foil">.07</p><h3>Qwen3-VL-32B, same test</h3><p class="txt">Accuracy .76 when the fingertip is far: a 4× larger model makes the same mistake</p></div>
+</div>
+<p class="note">Li et al., EgoPoint-Bench, arXiv 2604.21461 (ACL 2026 Findings). Controlled-test numbers: synthetic scenes, 5-way choice (middle) and 2-way choice (right).</p>
+<aside>EgoPoint-Bench shows the failure on real data but only observes it. My controlled test reproduces the same failure mode, “proximal distraction”, by moving only the fingertip, which makes it possible to study what happens inside the model. The 32B result is the reason not to expect scale to solve it.</aside>
+</section>

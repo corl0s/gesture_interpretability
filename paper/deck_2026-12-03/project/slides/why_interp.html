@@ -1,0 +1,13 @@
+<section id="why_interp">
+<p class="eyebrow">Why my approach</p>
+<h2>Benchmarks show that models fail, not where or why</h2>
+<div class="cols">
+<div class="card stage" style="--i:0"><p class="tag">Benchmarks and fine-tuning</p><h3>Measure the failure, then train on more data</h3><p class="txt">No guarantee the model learns the gesture and not a shortcut; no idea what was wrong.</p></div>
+<div class="card stage" style="--i:1; border-color:#1D5FA8"><p class="tag ray">Mechanistic interpretability (this thesis)</p><h3>Find where inside the model the gesture is lost</h3><p class="txt">Controlled image pairs plus causal tools: swap, block or read internal activations, layer by layer and head by head.</p></div>
+</div>
+<div class="card stage" style="--i:2; margin-top:40px; background:#14213D; border-color:#14213D">
+<p class="tag" style="color:#F0A070">Starting hypothesis</p>
+<p class="txt" style="color:#E6EBF3; font-size:32px">Kang et al. showed VLMs give each object a linear “spatial ID”. I expected a pointing gesture to be turned into the spatial ID of the pointed-at object. It is not: pointing takes its own route.</p>
+</div>
+<aside>Kang et al., “Linear Mechanisms for Spatiotemporal Reasoning in VLMs”, arXiv 2601.12626. Their tools (activation swapping, steering) were the starting point. The answer to the first question was negative, which is itself a result: the gesture does not become an object ID, so the failure has to be found elsewhere, and that is what the rest of the work does.</aside>
+</section>

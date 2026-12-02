@@ -997,3 +997,34 @@ Status: preliminary (25/40 scenes); final after 9053765 merges.
 Photo comparison (from photo.json): TIP suff .20-.26 (L0-14) vs arrow .09-.11; TIP nec .16-.20 vs .06-.09; HAND suff .12-.15 vs .06-.08;
 TEXT_PREFIX about the same (photo .37/.65/.92 suff at L20/22/24). Arrow's per-region effect in the image is about half of photo's;
 the text-prefix hand-off layer is identical across cues.
+
+## 2026-12-01/02: B5 results, part 1 (Qwen3-VL-8B, photo unless noted)
+### A+B head patching (9053742 prefix, 9053743 after_image; the same 60 pairs; filter 50, pose 18)
+- Single heads: the best are 22:10 (.30-.33), 19:21 (.19-.33), 18:15 (.15-.29), 23:26 (.24); nothing above .04 before L15.
+- Top-10 (aft: 22:10, 19:21, 18:15, 22:11, 23:26, 17:4, 21:18, 23:30, 21:11, 25:12; prefix list shares 9 of 10):
+  joint restored .93 / induced .95 (aft), .86 / .92 (prefix). Matched random heads in the same layers: .02-.15. Any-random: -.28 to -.38.
+- All heads in a layer patched together are often smaller than the best single head, or negative (L22 .03-.08, L25 -.18, L28 -.15):
+  heads in the same layer push in opposite directions.
+- Step B attention from prefix queries: 18:15 attends to the TIP (.14 clean / .12 corrupt vs target .006, foil .005-.015), so it is a
+  tip reader. 22:10 and 19:21 put <=.003 on every image region, so they are downstream movers that read from text positions.
+  Proposed circuit: tip reader (18:15, also 22:11/23:30 weakly) at L17-19 -> movers (22:10, 23:26, 21:18) write into the answer prefix
+  at L21-23; this matches region patching (prefix takes over at L20-24).
+- CAVEAT: the top-10 were chosen and scored on the same 60 pairs (selection bias). A held-out test is needed: --eval_heads on new scenes.
+- Transformers warned that output_attentions needs eager; the script sets the text layers to eager and its assert passed.
+
+### C knockout: 9053745 FAILED its self-check (empty knockout -6.375 vs native -6.625; a bf16 kernel difference, not a masking bug).
+9053746/47 held by SCC. Fix: every text layer now uses the explicit-mask SDPA path (baselines included), so the knockout and
+baseline share a kernel; the self-check requires empty = baseline (<1e-3) and explicit vs native within max(.5, .1*gap).
+
+### D fingertip probe (9053748-50; 400 pairs each; corrupt near = foil .9875, clean near = target .29)
+- Retrieval (corrupt; the fingertip token's nearest object representation): foil .38 -> .94 at L24 (photo), .34 -> .88 (cartoon),
+  .46 -> .90 at L22 (arrow); target -> 0 by L22-24. Then it relaxes to .63-.70 by L34. Chance = .20.
+- Clean images: near .33 -> .55 (L22), target ~.22-.28 (about chance), so the tip token tracks proximity, not the pointed-at object,
+  even when the hand points correctly.
+- Direction is decodable throughout: HAND dir R2 .70-.81 (photo), .81-.92 (cartoon), .76-.93 (arrow); TIP dir up to .88-.93;
+  TIP->target offset R2 .77-.85 from L0.
+- Reading: the direction information is present in the image tokens at every layer, but the tip tokens become more and more like the
+  nearest object up to L22-24. Those are the layers where heads 22:10/23:26 move tip information into the prefix, so the model reads out
+  "what is at the fingertip" rather than "what is along the ray". This is the proximity failure, located.
+- CAVEAT: the target-offset R2 at L0 (.77) may come from the absolute tip position in the grid layout. Added a position-only control
+  (cubic in tip x,y) to b5_tip_probe.py.

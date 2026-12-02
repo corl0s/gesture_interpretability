@@ -1028,3 +1028,22 @@ baseline share a kernel; the self-check requires empty = baseline (<1e-3) and ex
   "what is at the fingertip" rather than "what is along the ray". This is the proximity failure, located.
 - CAVEAT: the target-offset R2 at L0 (.77) may come from the absolute tip position in the grid layout. Added a position-only control
   (cubic in tip x,y) to b5_tip_probe.py.
+
+## 2026-12-02: B5 part 2
+### Region patching, arrow, FINAL (40 scenes, 272 pairs; arrow_partial25 + arrow_s125 merged in memory)
+- clean->corrupt: TIP .05-.08 (L0-16), 0 from L22; HAND .05-.06; TEXT_PREFIX .07 L18, .23 L20, .58 L22, .89 L24, .95+ from L26;
+  NAMES at most .05; FOIL/TARGET 0; RANDOM <=.01.
+- corrupt->clean: TIP peaks .12 at L6-8; HAND .12; TEXT_PREFIX .15/.40/.77/.93 at L18/20/22/24; NAMES peaks .11 at L22.
+- Unchanged from the partial: the image share is about half of photo's, the hand-off is at L20-24, and object tokens carry nothing.
+
+### Head patching, arrow prefix (9053744; 60 pairs; filter 36, pose 14)
+- Top-10: 22:10, 23:26, 22:11, 21:18, 23:30, 21:11, 22:0, 25:12, 24:29, 30:7. Joint restored .87 / induced .92;
+  matched random -.01 / .00; any random -.23 / -.35.
+- 7 of 10 shared with photo prefix (21:11, 21:18, 22:10, 22:11, 23:26, 23:30, 25:12). Same best head per layer at L17-25 as photo.
+- 18:15 still attends to the arrow tip (.15 / .14) but its patch effect is smaller (.086 vs .148). The L21-23 movers are shared across
+  cues, so the mover stage is cue-general while the early read-in differs a little by cue.
+- Same opposite-sign layers as photo (L25 -.16, L28 -.10).
+
+### Pending: patch 22 (f83077f) applied on SCC.
+Running: knockout 9061331 photo, 9053746 arrow, 9053747 photo 7B; held-out 9061332; photo heads on arrow 9061333;
+tip-probe position control 9061334-36.

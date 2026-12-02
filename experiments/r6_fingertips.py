@@ -161,7 +161,13 @@ def render(yr, rows, path, k, seed):
         d.line([tuple(b), far], fill=(255, 220, 0), width=5)
         d.ellipse((b[0] - 10, b[1] - 10, b[0] + 10, b[1] + 10), fill=(255, 0, 0))
         tag = "HIT" if v["rays"]["mcp_tip"]["hits"] else "MISS"
-        d.text((20, 20), f"{i}  {tag}  angle {v['rays']['mcp_tip']['angle']:.0f}", fill=(255, 255, 0))
+        from PIL import ImageFont
+        try:
+            fnt = ImageFont.load_default(size=44)
+        except TypeError:
+            fnt = ImageFont.load_default()
+        d.rectangle((0, 0, img.width, 70), fill=(0, 0, 0))
+        d.text((20, 12), f"{i}  {tag}  angle {v['rays']['mcp_tip']['angle']:.0f}", fill=(255, 255, 0), font=fnt)
         img.thumbnail((640, 640)); tiles.append(img)
     from PIL import Image
     cols = 4; rows_n = (len(tiles) + cols - 1) // cols

@@ -1047,3 +1047,18 @@ baseline share a kernel; the self-check requires empty = baseline (<1e-3) and ex
 ### Pending: patch 22 (f83077f) applied on SCC.
 Running: knockout 9061331 photo, 9053746 arrow, 9053747 photo 7B; held-out 9061332; photo heads on arrow 9061333;
 tip-probe position control 9061334-36.
+
+### C knockout, arrow (9053746; 80 pairs; median 16 TIP tokens). Self-check ok: empty -28.000 = base -28.000, native -27.875.
+Median fixed / damage (fixed = corrupt moved toward clean; damage = clean moved toward corrupt):
+- text|IMAGE: .42/.41 at L12-17, .32/.26 at L18-23, .57/.43 over all layers. Text reads the image at L12-23, and blocking it all is
+  non-specific (it damages correct answers as much as it fixes wrong ones).
+- text|TIP over all layers: .14/.06 (IQR of fixed [.04,.32]); acc_corrupt 0 -> .19, acc_clean stays .93. It acts mainly at L12-23
+  (.05 + .06). text|HAND: .08/.01. FOIL / TARGET / RANDOM / last-token: about 0.
+- question|IMAGE .39 vs prefix|IMAGE .15 over all layers: the question tokens do most of the image reading, then the prefix reads them
+  (matches head patching aft > pre).
+Reading: the fingertip read-in is specific (a 16-token disc does more than a size-matched random set, with little damage), but blocking
+it only removes ~1/7 of the error. So the proximity signal reaches the text mostly by other routes (likely nearby image tokens that have
+already mixed in tip information through image-token self-attention, or the hand). Follow-up --focus job (patch 23): TIP+HAND union,
+a 2x-radius disc, and size-matched random.
+For the story: the readout is causally located (head patching .87-.95), but the read-in is distributed over the image, not a
+single-token bottleneck.

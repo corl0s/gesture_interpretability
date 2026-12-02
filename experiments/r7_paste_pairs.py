@@ -27,6 +27,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from PIL import Image, ImageDraw, ImageFilter
 
 from deixis.yourefit import DEFAULT_ZIP, YouRefIt, center, norm
+from r6_fingertips import angle_to, ext_score, ray_hits_box
 
 
 def overlaps(a, b, pad=0.0):
@@ -65,6 +66,11 @@ def main():
     p.add_argument("--n", type=int, default=0, help="max pairs (0 = all validated frames)")
     p.add_argument("--render", type=int, default=8)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--max_angle", type=float, default=20.0, help="ray-to-target angle limit (deg)")
+    p.add_argument("--min_ext", type=float, default=0.25, help="index extended vs other fingers (r6 ext_score)")
+    p.add_argument("--no_raised", action="store_true", help="do not require the fingertip above hip height")
+    p.add_argument("--review", action="store_true", help="also write review pages (25 corrupt images per page, numbered)"
+                   " to check every pair's hand and fingertip by eye")
     args, _ = p.parse_known_args()
     od = os.path.join(args.out, "yourefit"); pd = os.path.join(od, f"paste_pairs_{args.split}")
     os.makedirs(pd, exist_ok=True)
@@ -73,7 +79,52 @@ def main():
     yr = YouRefIt(args.zip)
     refs = {r.id: r for r in yr.refs(args.split)}
     rng = random.Random(args.seed)
-    valid = sorted(i for i, v in tips.items() if v.get("n_hands") and v["rays"][args.ray]["hits"] and i in refs)
+    # Pointing-hand choice, redone from the stored landmarks of EVERY detected hand (r6 kept them all). r6 picked the
+    # most extended index finger, which often chose a hand hanging at the side whose ray then crossed the target by
+    # accident. Here a hand qualifies only if its index is extended relative to the other fingers (ext_score),
+    # its fingertip is above the person's hips (when keypoints exist), its ray passes through the target box and is
+    # within --max_angle of the target centre. If more than one hand qualifies the frame is dropped (ambiguous). The GT box is used
+    # only to decide WHICH hand is pointing, never to score the model.
+    a_i, b_i = (5, 8) if args.ray == "mcp_tip" else (6, 8) if args.ray == "pip_tip" else (0, 8)
+    stats = {"frames": 0, "with_hand": 0, "extended": 0, "raised": 0, "hits": 0, "angle_ok": 0, "ambiguous": 0}
+    choice = {}
+    for i, v in tips.items():
+        if i not in refs:
+            continue
+        stats["frames"] += 1
+        if not v.get("n_hands"):
+            continue
+        stats["with_hand"] += 1
+        r = refs[i]; tc = center(r.bbox)
+        kp = (people.get(i) or {}).get("kpts")
+        hip_y = min(kp[11][1], kp[12][1]) if kp and len(kp) > 12 else None
+        cands_h, flags = [], set()
+        for k, h in enumerate(v["hands"]):
+            lm = h["lm"]
+            if ext_score(lm) < args.min_ext:
+                continue
+            flags.add("extended")
+            if not args.no_raised and hip_y is not None and lm[8][1] > hip_y:
+                continue
+            flags.add("raised")
+            if not ray_hits_box(lm[a_i], lm[b_i], r.bbox):
+                continue
+            flags.add("hits")
+            ang = angle_to(lm[a_i], lm[b_i], tc)
+            if ang > args.max_angle:
+                continue
+            flags.add("angle_ok")
+            cands_h.append((ang, k))
+        for f in flags:
+            stats[f] += 1
+        cands_h.sort()
+        if len(cands_h) > 1:  # two hands both look like they point at the target: ambiguous, drop the frame
+            stats["ambiguous"] += 1
+            continue
+        if cands_h:
+            choice[i] = (cands_h[0][1], cands_h[0][0])
+    valid = sorted(choice)
+    print("hand selection:", stats)
     pool = [r for r in refs.values() if 40 <= min(r.bbox[2] - r.bbox[0], r.bbox[3] - r.bbox[1])
             and 0.4 <= (r.bbox[2] - r.bbox[0]) / max(1.0, r.bbox[3] - r.bbox[1]) <= 2.5]
     print(f"validated frames {len(valid)}; distractor pool {len(pool)}")
@@ -81,7 +132,7 @@ def main():
     for i in valid:
         if args.n and len(pairs) >= args.n:
             break
-        r = refs[i]; v = tips[i]; lm = v["hands"][v["pick"]]["lm"]
+        r = refs[i]; v = tips[i]; lm = v["hands"][choice[i][0]]["lm"]
         tip = lm[8]; a, b = (5, 8) if args.ray == "mcp_tip" else (6, 8) if args.ray == "pip_tip" else (0, 8)
         d = (lm[b][0] - lm[a][0], lm[b][1] - lm[a][1])
         img, _ = yr.image(r, max_side=None); W, H = img.size
@@ -131,14 +182,17 @@ def main():
         corrupt_img.save(os.path.join(pd, f"{i}_corrupt.jpg"), quality=95)
         pairs.append({"id": i, "target": r.target, "distractor": q.target, "distractor_src": q.id,
                       "target_box": r.bbox, "clean_box": best[1], "corrupt_box": corrupt[0], "tip": tip,
-                      "ray_dir": d, "size": [w, h], "W": W, "H": H,
+                      "ray_dir": d, "size": [w, h], "W": W, "H": H, "hand": choice[i][0], "ray_angle": choice[i][1],
                       "tip_to_corrupt": math.dist(tip, center(corrupt[0])),
                       "tip_to_clean": math.dist(tip, center(best[1])), "tip_to_target": dt})
-    json.dump({"pairs": pairs, "fails": fails, "ray": args.ray, "seed": args.seed},
+    json.dump({"pairs": pairs, "fails": fails, "ray": args.ray, "seed": args.seed, "selection": stats,
+               "max_angle": args.max_angle, "min_ext": args.min_ext, "raised": not args.no_raised},
               open(os.path.join(pd, "pairs.json"), "w"), indent=1)
     print(f"pairs {len(pairs)}  fails {fails}")
     if args.render and pairs:
         sheet(pd, pairs, rng.sample(pairs, min(args.render, len(pairs))), os.path.join(od, f"paste_pairs_{args.split}_examples.jpg"))
+    if args.review and pairs:
+        review(pd, pairs, os.path.join(od, f"paste_pairs_{args.split}_review"))
 
 
 def _font(size):
@@ -147,6 +201,28 @@ def _font(size):
         return ImageFont.load_default(size=size)
     except TypeError:  # Pillow < 10.1
         return ImageFont.load_default()
+
+
+def review(pd, pairs, rdir, per=25, side=480):
+    """Numbered thumbnails of every corrupt image (fingertip, finger ray, target, pasted box) for a by-eye check."""
+    os.makedirs(rdir, exist_ok=True)
+    for page in range(0, len(pairs), per):
+        out = Image.new("RGB", (5 * side, 5 * side), (20, 20, 20))
+        for k, pr in enumerate(pairs[page:page + per]):
+            im = Image.open(os.path.join(pd, f"{pr['id']}_corrupt.jpg")).convert("RGB")
+            dr = ImageDraw.Draw(im)
+            dr.rectangle(pr["target_box"], outline=(0, 200, 0), width=8)
+            dr.rectangle(pr["corrupt_box"], outline=(230, 30, 30), width=8)
+            t, d = pr["tip"], pr["ray_dir"]; L = math.hypot(*d) + 1e-6
+            dr.line([tuple(t), (t[0] + d[0] / L * 4000, t[1] + d[1] / L * 4000)], fill=(255, 220, 0), width=6)
+            dr.ellipse((t[0] - 14, t[1] - 14, t[0] + 14, t[1] + 14), fill=(255, 0, 0))
+            im.thumbnail((side, side))
+            dr2 = ImageDraw.Draw(im); dr2.rectangle((0, 0, 150, 52), fill=(0, 0, 0))
+            dr2.text((8, 6), f"#{page + k}", fill=(255, 255, 0), font=_font(40))
+            out.paste(im, ((k % 5) * side, (k // 5) * side))
+        out.save(os.path.join(rdir, f"page_{page // per:03d}.jpg"), quality=80)
+    json.dump([{"n": n, "id": pr["id"]} for n, pr in enumerate(pairs)], open(os.path.join(rdir, "index.json"), "w"))
+    print(f"review pages in {rdir} ({(len(pairs) + per - 1) // per} pages); note bad #numbers to exclude")
 
 
 def sheet(pd, pairs, pick, path):

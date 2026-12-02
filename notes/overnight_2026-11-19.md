@@ -1062,3 +1062,39 @@ already mixed in tip information through image-token self-attention, or the hand
 a 2x-radius disc, and size-matched random.
 For the story: the readout is causally located (head patching .87-.95), but the read-in is distributed over the image, not a
 single-token bottleneck.
+
+## 2026-12-02: B5 complete (all jobs exit 0; queue empty)
+### Held-out head test
+- photo heads on new scenes (9061332; scenes 300-312, n=60): top-10 restored .92 [.87,.99], induced .89 [.82,.99];
+  matched random .04/.04; any random .14/.14 (that draw includes 27:18). Selection bias is small: the selection run gave .93/.95.
+- photo heads on arrow (9061333; held-out scenes, n=60): restored .87 [.77,.91], induced .87 [.81,.94]; matched random .08/.06.
+  => one 10-head set carries both cues: the readout circuit is cue-general.
+### Tip probe position control (cubic in tip x,y; geometry only, so it is the same for all cues)
+- target offset: position alone gives R2 .72 vs tokens .77-.85, so the "target offset" decoding is mostly position. WITHDRAW that as evidence.
+- direction: position alone .46 vs TIP .88-.93, HAND .70-.93, so genuine.
+- nearest-object offset: position alone ~0 vs TIP .28-.65, so genuine.
+- Reruns reproduce (max |diff| .00-.035, bf16 on a different GPU).
+=> Corrected claim: the tokens genuinely encode the pointing direction and the nearest object; the retrieval result (tip token
+   converges on the foil, .88-.94 by L22-24) stands.
+### Knockout, final (text queries; median fixed/damage over all layers; 80 pairs)
+| model / cue | TIP (16 tok) | TIPHAND | TIPBIG (42 tok) | RANDOMBIG | FOIL | IMAGE (784) |
+| 8B photo | .29/.07 | .33/.09 | .42/.15 | 0/0 | .06/-.02 | .64/.36 |
+| 8B arrow | .13/.05 | .16/.06 | .28/.20 | 0/0 | .02/0 | .57/.43 |
+| 7B photo | .16/.06 | (n/a) | (n/a) | 0/0 (RANDOM) | .22/-.14 | .72/.28 |
+- 8B: the specific read is in L12-23, concentrated near the fingertip for photo (TIPBIG = 2/3 of the whole-image fix at less than half
+  its damage); fix:damage about 4:1 for TIP/TIPHAND. Arrow is more spread out. Object boxes and size-matched random do nothing.
+  The last token reads almost nothing from the image.
+- 7B (Qwen2.5-VL): blocking text->image at L14-18 fixes .88 with .11 damage, which is very specific. The FOIL box is part of the error path
+  (blocking it fixes .22 and helps clean); blocking TARGET hurts. So 7B reads object identity directly, unlike 8B.
+- Self-checks: 8B photo base -6.375 vs native -6.625; arrow -28.0 vs -27.875; 7B -1.5 vs -1.5.
+
+### Point-2 story after B5 (Qwen3-VL-8B)
+1. Read-in (L12-23): question tokens attend to the image around the fingertip (head 18:15 attends .14 to the tip). It is causal and
+   specific (tip-region knockout fixes .29-.42 of the error, fix:damage ~3-4:1) but not a single-token bottleneck.
+2. What is read: by L22-24 the tip tokens represent the NEAREST object (retrieval .88-.94 foil in failure images; in correct images too),
+   while the pointing direction stays linearly decodable in the hand/tip tokens (R2 .7-.93 vs .46 from position). The model has the
+   ray but reads out proximity.
+3. Readout (L17-25): a 10-head set moves this into the answer prefix; .87-.95 restored/induced, held-out .92/.89, transfers to arrow
+   .87/.87; same-layer random heads ~.04. Heads in the same layer push in opposite directions.
+4. Hand-off layer is cue-independent (region patching: prefix .23/.58/.89 at L20/22/24 for arrow; .37/.65/.92 photo).
+Remaining for completeness: tie the rank-1 ReFT repair to these layers/heads; non-Qwen model; gaze-heads overlap (needs user OK on SCC).

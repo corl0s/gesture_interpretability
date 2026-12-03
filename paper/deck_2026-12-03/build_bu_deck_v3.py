@@ -18,7 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 TEMPLATE = r"C:\Vishnu\Boston University\Thesis\BU_PowerPoint_template_16_9.pptx"
 IMGS = os.path.join(HERE, "imgs")
 FIGS = os.path.join(ROOT, "paper", "figs")
-OUT = os.path.join(HERE, "pointing_technical_bu.pptx")
+OUT = os.path.join(HERE, os.environ.get("DECK_OUT", "pointing_technical_bu.pptx"))
 
 RED = RGBColor(0xCC, 0x00, 0x00)
 INK = RGBColor(0x33, 0x33, 0x33)
@@ -134,9 +134,8 @@ s = new_slide(
     "Stimuli follow Kang et al.: Objaverse objects on a black 896x896 canvas, a real YouRefIt hand cut-out (or a cartoon "
     "hand / arrow) that always points at the target. Only the fingertip position changes along the same ray. "
     "Two-choice question 'Is the hand pointing at the X or the Y?', scored by the log-prob difference of the two names, "
-    "both orders. Qwen3-VL-8B: far .58, near .85, touch .97; tip beside the other object .10 (photo), .05 cartoon, .06 arrow. "
-    "Scale makes it worse: foil_side .08 (2B) to .03 (32B). Qwen2.5-VL-7B .20. With all objects as options, 79% of answers "
-    "pick the object nearest the fingertip. Real YouRefIt photos (590 frames with one verified pointing hand): .50 when "
+    "both orders. Model: Qwen3-VL-8B throughout. Far .58, near .85, touch .97; tip beside the other object .10 (photo), .05 cartoon, .06 arrow. "
+    "With all objects as options, 79% of answers pick the object nearest the fingertip. Real YouRefIt photos (590 frames with one verified pointing hand): .50 when "
     "another object is nearer the fingertip vs .79 when the target is nearest.")
 W, Y = 1.62, 1.2
 cols = [
@@ -153,19 +152,13 @@ for k, (img, cap, acc) in enumerate(cols):
 image(s, "real_wrong_0.png", 7.35, Y, 2.3, W)
 text(s, 7.35, Y + W + 0.06, 2.3, 0.5, [("real photo (YouRefIt), other object nearer", 9, INK, False),
                                         ([(".50", True), (" vs .79 when target nearest", False)], 12, RED, False)])
-text(s, 0.35, 3.5, 3.6, 0.3, [("Qwen3-VL-8B, two-choice, chance = .50", 9, MID, False)])
-stats = [
-    (".08 \u2192 .03", "2B \u2192 32B: scaling makes it worse"),
-    ("79%", "of n-way answers pick the fingertip\u2019s neighbour"),
-    (".20", "Qwen2.5-VL-7B, tip beside other object"),
-]
-for k, (big, small) in enumerate(stats):
-    x = 0.35 + k * 2.35
-    box(s, MSO_SHAPE.ROUNDED_RECTANGLE, x, 3.82, 2.2, 0.85, GREY, radius=0.12)
-    text(s, x + 0.12, 3.88, 1.96, 0.8, [(big, 18, RED, True), (small, 9, INK, False)])
-text(s, 7.35, 3.85, 2.3, 0.8, [
-    ([("Question: ", True), ("where inside the model does proximity beat direction, and can that be fixed?", False)],
-     10, INK, False)])
+text(s, 0.35, 3.45, 9.3, 0.3, [([("We ask Qwen3-VL-8B: ", True),
+    ("“Is the hand pointing at the <A> or the <B>?”  →  “The hand is pointing at the ___”", False),
+    ("   (score: log-prob of A vs B, both orders; chance = .50)", False)], 10, INK, False)])
+q = box(s, MSO_SHAPE.ROUNDED_RECTANGLE, 1.2, 3.9, 6.9, 0.8, GREY, radius=0.18)
+text(s, 1.35, 3.98, 6.6, 0.7, [("Where inside the model does “nearest the fingertip” beat "
+                                "“along the finger”, and can we fix it?", 15, RED, True)], align=PP_ALIGN.CENTER)
+
 
 # ======================= 2. What I do inside the model =======================
 s = new_slide(
@@ -207,9 +200,8 @@ for k, (name, how, q, ctrl) in enumerate(tiles):
         (how, 9, INK, False),
         ([("Control: ", True), (ctrl, False)], 8.5, MID, False),
     ])
-text(s, TX, 4.55, 5.2, 0.4, [([("Then: ", True), ("the same components, unchanged, on 873 untouched real photos "
-                                                  "(Kang-style transfer), plus a words-only question as a specificity control.",
-                                                  False)], 9.5, INK, False)])
+text(s, TX, 4.48, 5.2, 0.5, [([("Then on real photos: ", True), ("“Which object is the person pointing at? A) <A>  B) <B>”; "
+                                   "specificity control: “Which object is described by <description>?”", False)], 9, INK, False)])
 
 # ======================= 3. What I found =======================
 s = new_slide(

@@ -1215,3 +1215,7 @@ arm, 19 Nov); people_train.json will use v2 (score >= .7, most pointing-like arm
   => Multi-layer steering over-drives the fingertip tokens: it fixes some errors but breaks correct answers, and at alpha >= 2
   it is no better than noise. The single-layer L20 result (J1, alpha 1: 12 vs 1, p .003) remains the causal evidence; J6
   (L20 sweep) pending. Steering is NOT a usable fix; the learned rank-1 edit is.
+- J6 r8_steer_l20 (9075904; L20 only; base identical to r8): alpha 2: fix .058 vs randdir .011 (McNemar 4 vs 3, p 1);
+  alpha 4: 2 vs 4; alpha 8: 0 vs 5 (p .06). Steering is non-monotonic: it only helps as a small nudge (alpha 1: 12 vs 1,
+  p .003), and larger pushes break the representation. Finer sweep 0.25/0.5/1/1.5 at L20 (J13) requested, which also replicates
+  alpha 1. Claim to make: a small causal nudge at L20 helps; it is not a fix.

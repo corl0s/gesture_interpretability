@@ -1170,3 +1170,11 @@ Matches synthetic: the fingertip tokens converge on the nearest object by L20-24
   body) and about 3 with probably misplaced cross-frame boxes (the camera may have moved). So roughly 15-30% noise in the
   other-nearer split; report it, and consider excluding by eye.
 - J1 smoke OK (n 3; all new conditions run, base numbers identical). Full J1 queued; J3 mirror and J4 probe+ReFT queued.
+- J3 r9_mirror (9073659): the main table reproduces the first run (crc32 split: TIP dir R2 at L20 .58; position-only .01).
+  Distance control (n 126 frames where the mirrored disc stays inside the image): a disc equally far from the nearer object, on
+  its other side and away from the hand, looks like the nearer object .63-.73 at every layer (flat); the fingertip disc .80-.88.
+  Excess: +.13 at L0, +.20 to +.22 at L12-22, +.15 at L24, about +.12-.15 after.
+  => On real photos most of "tip ~ nearer" is LOCALITY (neighbouring patches look alike). A fingertip-specific part exists from
+  L0 and grows modestly through the read-in layers (+.13 -> +.22). This is weaker than the synthetic convergence (.38 -> .94 on a
+  black background). Do NOT claim "the fingertip tokens become the nearest object" on real photos without this caveat;
+  steering (J1) is the causal test.

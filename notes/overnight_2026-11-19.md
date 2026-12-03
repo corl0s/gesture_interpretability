@@ -1184,3 +1184,14 @@ Matches synthetic: the fingertip tokens converge on the nearest object by L20-24
   => The fix works by keeping the direction signal alive at the fingertip into the readout layers, not by erasing the proximity
   signal. Consistent with the synthetic F3 result (text-only edits also fix it): the direction is present; the base model lets it
   decay after L24 while proximity dominates the readout.
+- J1 r8_extra (9073657; 283 frames):
+  * STEERING (layer 20, alpha 1; add mean(target box) - mean(other box) to the fingertip-disc tokens): acc .693 -> .731; fixes 14.9% of
+    wrong frames; other-nearer .343 -> .425. Controls: random direction of the same norm (fix 2.3%) and the same vector at a random disc
+    (fix 1.1%) do nothing. steer_tip vs randdir: Wilcoxon p 1.5e-15, McNemar 12 vs 1 (p .003). => CAUSAL on real photos: what the
+    fingertip tokens carry drives the answer. The effect is small at alpha 1 (try larger alpha / several layers).
+  * The 3 tip-reading heads alone: gesture dLD -1.1 (flip 6.6%) but language dLD -4.3, so NOT pointing-specific (like the top 10).
+  * Fingertip knockout is gesture-specific: language ko_tip dLD -0.1 (flip 0.4%) vs gesture -1.5 (flip 11.2%).
+  * Person masked: acc .629, other-nearer .603; flips 30% of correct and fixes 47% of wrong frames. Without the body/hand, answers
+    move to the prior, and the proximity error largely disappears. The bias needs the gesture.
+SUMMARY real photos: bias yes; fingertip read gesture-specific and causal (knockout + steering); direction present; fix transfers
+(.34 -> .66) by keeping the direction alive late; heads general; tip~nearer probe mostly locality (+.13-.22 fingertip-specific).

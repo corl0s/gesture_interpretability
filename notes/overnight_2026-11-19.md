@@ -1147,3 +1147,16 @@ dir8k vs base 45/3 and 28/4. The p-values are optimistic: the 108 judgments come
 object. Where the proximity failure actually occurs, the rank-1 edit (trained only on synthetic images) raises accuracy
 .41 -> .71 without hurting target-nearer frames. The fix transfers.
 r9 real-photo probe (patch 28) sent to SCC.
+
+## r9 real-photo fingertip probe (9073315; 277 frames, 6 dropped for empty token groups; 206 target-nearer, 71 other-nearer; 192 correct, 85 wrong)
+- The TIP token (fingertip disc minus tokens overlapping either box) is more similar to the NEARER object: .75 at L0, rising to
+  .88-.89 at L20-24, then .79 at L34. Other-nearer frames: .66 at L0 -> .94 at L24. Other-nearer AND wrong (n 47): tip looks like
+  the other object .77 at L0 -> .98 at L24.
+- Correct vs wrong: tip~target .78-.83 when correct vs .37-.45 when wrong, mostly because wrong frames are other-nearer ones.
+- Direction (index MCP->TIP): HAND R2 .67 at L0, peak .81 at L20; TIP peak .63 at L20, collapsing after L24 (.07 at L34).
+  Fingertip position alone: R2 .04, so this is real direction information (unlike the synthetic target-offset decoding).
+- CAVEAT: the L0 baseline is already .75 (and .66 for other-nearer): neighbouring image patches look alike (shared background,
+  spatial autocorrelation). The mechanistic signal is the RISE with depth (.66 -> .94 for other-nearer; synthetic .38 -> .94),
+  peaking at the L20-24 hand-off. A control (a disc at the same distance on the far side of each object) would tighten this.
+- These CV splits used Python's per-process hash (not exactly reproducible); fixed in fc1d3fd for future runs.
+Matches synthetic: the fingertip tokens converge on the nearest object by L20-24 while the direction stays decodable.

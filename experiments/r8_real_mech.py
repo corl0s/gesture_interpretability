@@ -106,6 +106,11 @@ def main():
     p.add_argument("--reft", default="", help="reft.pt from b4_reft: apply the learned edit in every forward")
     p.add_argument("--steer_layers", default="20", help="decoder layers where the fingertip tokens are steered")
     p.add_argument("--steer_alpha", type=float, default=1.0)
+    p.add_argument("--steer_sweep", default="", help="comma list of alphas: base + steer_tip / steer_tip_randdir per alpha "
+                   "(at --steer_layers) only")
+    p.add_argument("--head_scan", default="", help="JSON with summary.ranking (b5_head_patch output): ablate each of the "
+                   "first --head_scan_n heads alone, gesture and language prompts; base + scan conditions only")
+    p.add_argument("--head_scan_n", type=int, default=50)
     args = p.parse_args()
     random.seed(args.seed)
     vlm = load_vlm(args); vlm.answer_aliases = {}
@@ -130,6 +135,11 @@ def main():
             pool = [x for x in range(H) if (L, x) not in top and (L, x) not in reader and (L, x) not in rmatched]
             rmatched.append((L, rng.choice(pool)))
         sets.update(reader=reader, reader_matched=rmatched)
+    scan = []
+    if args.head_scan:
+        scan = parse(",".join(json.load(open(args.head_scan))["summary"]["ranking"][:args.head_scan_n]))
+        sets["scan"] = scan
+        print(f"head scan: {len(scan)} heads")
     print("head sets:", {k: [f"{L}:{h}" for L, h in v] for k, v in sets.items()})
 
     cur = {"heads": {}, "pos": None}
@@ -162,13 +172,14 @@ def main():
                 g = torch.Generator(device="cpu").manual_seed(sp["seed"] + L)
                 r_ = torch.randn(v.shape, generator=g).to(v.device)
                 v = r_ / r_.norm() * v.norm()
-            x[sp["where"]] = (x[sp["where"]].float() + args.steer_alpha * v).to(x.dtype)
+            x[sp["where"]] = (x[sp["where"]].float() + sp.get("alpha", args.steer_alpha) * v).to(x.dtype)
             if a:
                 return (y,) + tuple(a[1:]), kw
             kw = dict(kw); kw["hidden_states"] = y
             return a, kw
         return f
-    if args.extra:
+    alphas = [float(x) for x in args.steer_sweep.split(",") if x.strip()]
+    if args.extra or alphas:
         for L in steer_layers:
             lm_.layers[L].register_forward_pre_hook(steer_pre(L), with_kwargs=True)
     bank = None
@@ -271,6 +282,18 @@ def main():
                 rk = _positions_from_pred(vlm, enc, lambda z: _disk_overlap(z, spot, R)) if spot else None
                 if args.only_base:
                     conds = {"base": {}}
+                elif alphas or scan:
+                    conds = {"base": {}}
+                    if alphas and prompt == "gesture":
+                        tg = _positions_from_pred(vlm, enc, lambda z: _rect_overlap(z, ta))
+                        ot = _positions_from_pred(vlm, enc, lambda z: _rect_overlap(z, tb))
+                        if len(tg) and len(ot) and len(tipk):
+                            for al in alphas:
+                                sp = {"tgt": tg, "oth": ot, "seed": hash_id(i), "where": tipk, "alpha": al}
+                                conds[f"steer_tip_a{al:g}"] = {"steer": dict(sp, mode="dir")}
+                                conds[f"steer_tip_randdir_a{al:g}"] = {"steer": dict(sp, mode="randdir")}
+                    for L, h in scan:
+                        conds[f"head_{L}_{h}"] = {"heads": [(L, h)]}
                 else:
                     conds = {"base": {}, "heads_top": {"heads": sets["top"]},
                              "heads_matched": {"heads": sets["matched"]}, "heads_any": {"heads": sets["any"]}}
@@ -296,7 +319,7 @@ def main():
                 if masked is not None and prompt == "gesture":
                     key = "gesture|person_masked"
                     row["res"][key] = row["res"].get(key, 0.0) + ld(vlm.encode(masked, q), corr)
-                if prompt == "gesture" and order == 0 and not args.only_base:
+                if prompt == "gesture" and order == 0 and not (args.only_base or alphas or scan):
                     row["n_tip_tokens"] = int(len(tipk))
                     ks = {"tip": tipk}
                     if rk is not None:

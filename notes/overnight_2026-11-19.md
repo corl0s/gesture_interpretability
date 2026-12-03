@@ -1271,3 +1271,7 @@ arm, 19 Nov); people_train.json will use v2 (score >= .7, most pointing-like arm
 - J17 robust train (9078934): base other-nearer .497 [.42,.58] / .466 [.39,.54] / .437 [.35,.52] vs target-nearer .79-.80
   [.75,.83]; F2 other-nearer .732 [.66,.80] / .696 [.62,.76] / .698 [.62,.78]; F2 target-nearer +1 (CIs overlap). Non-overlapping
   CIs in all three splits. HEADLINE (clean): fix .50 -> .73 on 157 other-nearer train frames (590 total), 95% CI .66-.80.
+- J18 train steering (9079017; L20; n 590): alpha .25: 20 vs 1 (p 2e-5); alpha .5: acc .709 -> .759, fixes 18.0% of wrong, breaks
+  0.2%, 30 vs 0 vs randdir (p 1.9e-9); alpha 1: 23 vs 2. The alpha picked on test (.5) generalises to held-out train.
+  Other-nearer .497 -> .554 (+5.7; F2 +23.5): steering is causal evidence, F2 is the fix.
+ALL REAL-PHOTO JOBS DONE (J1-J18). Final status in research_notes/real_photo_evidence_2026-12-02.md.

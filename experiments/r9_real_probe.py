@@ -17,6 +17,7 @@ Measures per layer:
 Outputs <out>/<model>/r9_real_probe/<split>{tag}.json.
 """
 import json
+import zlib
 import math
 import os
 import random
@@ -151,7 +152,7 @@ def main():
     m = (~tn) & (cor == 0)
     out["other_nearer_and_wrong_tip_like_other"] = (~like_tgt[m]).mean(0).round(4).tolist() if m.any() else None
     out["n_other_nearer_and_wrong"] = int(m.sum())
-    groups_ = np.array([hash(r["scene"]) % 1000003 for r in recs])
+    groups_ = np.array([zlib.crc32(r["scene"].encode()) for r in recs])  # stable across runs
     Y = [r["dir"] for r in recs]
     def geo(t):
         x, y = t

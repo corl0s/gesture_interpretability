@@ -17,6 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 TEMPLATE = r"C:\Vishnu\Boston University\Thesis\BU_PowerPoint_template_16_9.pptx"
 IMGS = os.path.join(HERE, "imgs")
+SYN = os.path.join(IMGS, os.environ.get("SYN_SCENE", "syn_scene311"))
 FIGS = os.path.join(ROOT, "paper", "figs")
 OUT = os.path.join(HERE, os.environ.get("DECK_OUT", "pointing_technical_bu.pptx"))
 
@@ -146,11 +147,11 @@ cols = [
 ]
 for k, (img, cap, acc) in enumerate(cols):
     x = 0.35 + k * (W + 0.12)
-    image(s, img, x, Y, W, W)
+    image(s, img, x, Y, W, W, folder=SYN)
     text(s, x, Y + W + 0.06, W, 0.5, [(cap, 9, INK, False), ([(acc, True), (" accuracy", False)], 12,
                                                             RED if k >= 2 else INK, False)])
-image(s, "real_wrong_0.png", 7.35, Y, 2.3, W)
-text(s, 7.35, Y + W + 0.06, 2.3, 0.5, [("real photo (YouRefIt), other object nearer", 9, INK, False),
+image(s, "real_wrong_3_nolabel.png", 7.35, Y, 2.3, W)
+text(s, 7.35, Y + W + 0.06, 2.3, 0.5, [("real photo: points at the cellphone, model says “coffee machine”", 9, INK, False),
                                         ([(".50", True), (" vs .79 when target nearest", False)], 12, RED, False)])
 text(s, 0.35, 3.45, 9.3, 0.3, [([("We ask Qwen3-VL-8B: ", True),
     ("“Is the hand pointing at the <A> or the <B>?”  →  “The hand is pointing at the ___”", False),
@@ -170,10 +171,10 @@ s = new_slide(
     "rank-1 LoReFT edit test causality and repair. Step 2 (Kang-style transfer): apply the same components, unchanged, to "
     "untouched YouRefIt photos (MediaPipe fingertip; one verified pointing hand), each against a matched random control: "
     "random heads from the same layers, a same-size random disc, a same-norm random direction, and a words-only question.")
-image(s, "syn_regions.png", 0.35, 1.2, 2.5, 2.5)
-text(s, 0.35, 3.75, 2.5, 0.35, [("Regions on a minimal pair: fingertip, hand, target, other", 9, MID, False)])
-image(s, "real_right_0.png", 0.35, 4.1, 1.25, 0.85)
-text(s, 1.68, 4.12, 1.2, 0.85, [("Real photo: fingertip disc (cyan) vs same-size random disc", 8, MID, False)])
+image(s, "syn_regions.png", 0.35, 1.2, 2.5, 2.5, folder=SYN)
+text(s, 0.35, 3.75, 2.5, 0.35, [("Regions: fingertip, hand, target, other", 9, MID, False)])
+image(s, "real_right_1.png", 0.35, 4.0, 1.5, 1.0)
+text(s, 1.93, 4.05, 0.95, 0.95, [("Real photo: fingertip disc (cyan) vs random disc (dashed)", 8, MID, False)])
 tiles = [
     ("Region patching", "Copy a region\u2019s activations from one image of the pair into the other, per layer.",
      "where is the decision?", "random region"),
@@ -231,8 +232,8 @@ for k, (h, a, b) in enumerate(stages):
 image(s, "fig2_regionpatch.png", 0.35, 2.25, 3.55, 1.55, folder=FIGS)
 text(s, 0.35, 3.82, 3.55, 0.6, [("Region patching (209 pairs): decision on fingertip/hand tokens, handed to the answer "
                                  "text at L18\u201324; objects\u2019 own tokens \u2248 0.", 8.5, MID, False)])
-image(s, "real_wrong_1.png", 4.05, 2.25, 2.4, 1.8)
-text(s, 4.05, 4.08, 2.4, 0.6, [("Real photo: base answers the nearer object; with the rank-1 fix, the target.", 8.5, MID,
+image(s, "real_wrong_3.png", 4.05, 2.25, 2.4, 1.8)
+text(s, 4.05, 4.08, 2.4, 0.6, [("Same photo: base → coffee machine (nearer the fingertip); with the rank-1 fix → cellphone.", 8.5, MID,
                                 False)])
 cd = CategoryChartData()
 cd.categories = ["Other nearer", "Target nearer"]

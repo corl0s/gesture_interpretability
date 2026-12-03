@@ -1209,3 +1209,9 @@ arm, 19 Nov); people_train.json will use v2 (score >= .7, most pointing-like arm
 - Steering (alpha 1) other-nearer .40-.46: overlaps base's frame-level CI (n is small); the paired McNemar (12 vs 1) is the right test.
 - Person masked: other-nearer .59-.60 [.45,.71], above base in all splits.
 => The headline real-photo numbers (bias; fix transfer) survive the box-noise checks.
+- J7 r8_steer_multi (9075905; L16,18,20,22 together; H200, base acc .703 vs .693 on L40S = bf16 kernel drift, 5/283 frames):
+  alpha 1: steer fix .155 / flip .096, other-nearer .45; randdir fix .095 / flip .045 (McNemar 11 vs 16, p .44).
+  alpha 2: worse than randdir (5 vs 14, p .06); alpha 4: worse (3 vs 19, p 9e-4).
+  => Multi-layer steering over-drives the fingertip tokens: it fixes some errors but breaks correct answers, and at alpha >= 2
+  it is no better than noise. The single-layer L20 result (J1, alpha 1: 12 vs 1, p .003) remains the causal evidence; J6
+  (L20 sweep) pending. Steering is NOT a usable fix; the learned rank-1 edit is.

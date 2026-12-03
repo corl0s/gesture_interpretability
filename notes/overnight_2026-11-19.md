@@ -1268,3 +1268,6 @@ arm, 19 Nov); people_train.json will use v2 (score >= .7, most pointing-like arm
 - F2 ReFT (independent): all .708 -> .780 (99 fixed / 57 broken, p .001); OTHER-NEARER .497 -> .732 (48/11, p 1.2e-6);
   target-nearer .785 -> .797 (p .68). Gain +23.5 points where the error occurs (test excluding overlapping people: +27).
 => All test-split real-photo findings replicate on 590 independent frames.
+- J17 robust train (9078934): base other-nearer .497 [.42,.58] / .466 [.39,.54] / .437 [.35,.52] vs target-nearer .79-.80
+  [.75,.83]; F2 other-nearer .732 [.66,.80] / .696 [.62,.76] / .698 [.62,.78]; F2 target-nearer +1 (CIs overlap). Non-overlapping
+  CIs in all three splits. HEADLINE (clean): fix .50 -> .73 on 157 other-nearer train frames (590 total), 95% CI .66-.80.

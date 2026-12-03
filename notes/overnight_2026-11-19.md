@@ -1226,3 +1226,7 @@ arm, 19 Nov); people_train.json will use v2 (score >= .7, most pointing-like arm
   Fingertip knockout: 19/187 correct frames flip vs 1/187 for the random disc (McNemar 18 vs 0, p 7.6e-6); relative drop .18 vs .00.
   Proximity: .733 (target nearer) vs .466 (other nearer): present but weaker than 8B (.81 vs .34).
   => The fingertip read-in and the proximity bias replicate in a second model (an older Qwen generation, NOT a different family).
+- J11 r9 Qwen2.5-VL-7B (9076276; 277 frames): tip ~ nearer .82-.91 vs mirrored disc .68-.74, a fingertip-specific excess of
+  +.15 to +.23 at every layer (8B: +.13 to +.22). TIP direction R2 peaks mid-depth (L16-20 .37) and collapses late (L24 .01,
+  L26 -.09); position alone .02; HAND .63-.73. The same pattern as 8B: the direction is present mid-network and lost before the
+  readout. Weaker correct/wrong split (matches 7B's weaker proximity effect).

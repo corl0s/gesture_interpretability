@@ -1230,3 +1230,8 @@ arm, 19 Nov); people_train.json will use v2 (score >= .7, most pointing-like arm
   +.15 to +.23 at every layer (8B: +.13 to +.22). TIP direction R2 peaks mid-depth (L16-20 .37) and collapses late (L24 .01,
   L26 -.09); position alone .02; HAND .63-.73. The same pattern as 8B: the direction is present mid-network and lost before the
   readout. Weaker correct/wrong split (matches 7B's weaker proximity effect).
+- J8 head scan (9075906; 150 frames; top-50 synthetic heads ablated ONE AT A TIME; rel LD drop on base-correct frames):
+  NO single head is gesture-specific. The largest gesture-minus-language gap is .059 (21:11). The biggest gesture effects (18:15 .14,
+  17:4 .08, 15:9 .07) hurt language MORE (.17, .11, .12). Flips <= 6%. The top-10 effect is distributed. A mild L19-21 cluster
+  leans gesture (21:11, 20:17, 21:18, 19:14, 20:15: +3 to +6 points each). Held-out combined test J14 requested (select on the
+  150 scanned frames, test on the other 133).

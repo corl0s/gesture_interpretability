@@ -1219,3 +1219,6 @@ arm, 19 Nov); people_train.json will use v2 (score >= .7, most pointing-like arm
   alpha 4: 2 vs 4; alpha 8: 0 vs 5 (p .06). Steering is non-monotonic: it only helps as a small nudge (alpha 1: 12 vs 1,
   p .003), and larger pushes break the representation. Finer sweep 0.25/0.5/1/1.5 at L20 (J13) requested, which also replicates
   alpha 1. Claim to make: a small causal nudge at L20 helps; it is not a fix.
+- J9b robust incl. steering (9078554): every steering condition's other-nearer CI overlaps base in all splits; multi-layer
+  steering lowers target-nearer accuracy (.82 -> .69-.76), more than randdir. Confirms: steering is not a fix; the only steering
+  evidence is the paired alpha-1 L20 result (replication J13 pending).

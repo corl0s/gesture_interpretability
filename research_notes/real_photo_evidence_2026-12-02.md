@@ -19,7 +19,7 @@ found on synthetic minimal pairs to untouched real photos and compare with match
 | 7 | Fingertip tokens converge on the nearest object | tip ~ nearer .75 -> .89 (L20-24); .98 in other-nearer & wrong frames | mirrored disc at the same distance: .63-.73 (flat) | WEAK: mostly locality; fingertip-specific excess +.13 (L0) -> +.22 (L12-22) |
 | 8 | The synthetic fix transfers | rank-1 ReFT (trained only on synthetic images): other-nearer .34 -> .66, target-nearer .81 -> .82, overall .69 -> .78, language unchanged | same frames, no repeats; r11: .62-.66, CI above base in all splits | strong |
 | 9 | How the fix works | keeps the direction decodable at the fingertip in late layers (TIP dir R2 at L26 .47 vs .20); does NOT reduce tip ~ nearer | layers 0-12 identical with/without the edit (hook check) | supports |
-| 10 | Pointing-specific heads | top-10 synthetic heads: gesture LD -37%, language LD -35%; the 3 tip-reading heads alone hurt language MORE (-4.3 vs -1.1) | matched random heads ~0 | NOT supported: general answer heads; single-head scan (J8): no head gesture-specific (max gap .06); held-out cluster test J14 pending |
+| 10 | Pointing-specific heads | top-10 synthetic heads: gesture LD -37%, language LD -35%; the 3 tip-reading heads alone hurt language MORE (-4.3 vs -1.1) | matched random heads ~0 | PARTLY: top-10 are general, and no single head is selective (J8), but a held-out GROUP of 8 L19-24 heads is pointing-selective (gesture drop .46 vs language .14; matched .08 / .20; p 8e-17; J14) |
 
 ## Story that the evidence supports
 The model reads the image around the fingertip in layers 12-23, for pointing questions only. The pointing direction is

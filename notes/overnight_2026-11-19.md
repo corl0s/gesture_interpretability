@@ -1244,3 +1244,10 @@ arm, 19 Nov); people_train.json will use v2 (score >= .7, most pointing-like arm
   fix .161, ZERO flips, other-nearer .34 -> .44, 14 vs 0 (p 1.2e-4); alpha 1: identical to J1 (deterministic; same frames, so NOT
   an independent replication); alpha 1.5: 9 vs 4 (p .27). A clear dose-response: small nudges help, larger break. Alpha was chosen
   on the test frames, so the independent confirmation is J18 (the train split, alphas .25/.5/1).
+- J14 r8_gl8 (9078874): 8 gesture-leaning heads chosen on the 150 scan frames (21:11 20:17 21:18 19:14 20:15 24:29 21:10 24:31),
+  tested HELD-OUT on the other 133 frames: gesture rel drop .461 (flip .109) vs matched .078 (.011) and any .013 (0); language
+  rel drop .139 (0 flips) vs matched .202. (g - l) on frames correct for both prompts (n 92): top .328 vs matched -.114, Wilcoxon
+  p 8e-17; flips 9 vs 0 (McNemar p .004). In-sample .355, so no selection inflation.
+  => A pointing-SELECTIVE head GROUP exists in L19-24: no single head is selective, but jointly they hurt pointing about 3x more
+  than language (the opposite of matched heads). Revises claim 10: the top-10 synthetic heads are general, but a selective set of
+  mid-layer heads (overlapping the synthetic movers 21:11, 21:18) carries pointing.

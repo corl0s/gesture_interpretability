@@ -207,49 +207,47 @@ text(s, TX, 4.48, 5.2, 0.5, [([("Then on real photos: ", True), ("“Which objec
 
 # ======================= 3. What I found =======================
 s = new_slide(
-    "Finding: the direction is present, but the readout uses the fingertip",
-    "Circuit on synthetic scenes: (1) read-in at L12-23: question tokens attend to the fingertip (head 18:15); blocking a "
-    "16-token fingertip disc fixes .29 of the error, a 42-token disc .42, a random disc 0. (2) By L22-24 the fingertip "
-    "token is most similar to the nearest object (.94, chance .20) while the pointing direction stays decodable from hand "
-    "tokens (R2 .70-.93 vs .46 from position alone). (3) Ten heads in L17-25 move this into the answer prefix: .92 restored on "
-    "held-out scenes, .87 on the arrow, random heads .04. Region patching shows the hand-off from fingertip/hand tokens to "
-    "the answer text at L18-24; the objects' own tokens carry nothing. Real photos: fingertip knockout flips 11% of correct "
-    "answers (random 1%, words-only 0.4%); steering at L20 30 fixed vs 0; the rank-1 edit trained only on synthetic scenes: "
-    ".50 -> .73 [.66, .80] on 590 clean train photos, target-nearer unchanged. It works by keeping the direction decodable "
-    "late (L26 R2 .47 vs .20). Caveats: Qwen only; top-10 heads are general answer heads on real photos (a held-out group "
-    "of 8 at L19-24 is pointing-selective).")
+    "Finding: the model answers with what is at the fingertip",
+    "Three steps (synthetic scenes, Qwen3-VL-8B). (1) Read-in, layers 12-23: the question tokens attend to the image around "
+    "the fingertip; head 18:15 puts .14 of its attention there. Blocking that read (attention knockout) removes .29 of the error "
+    "(.42 with a 2x disc), a random disc 0. (2) By layer 24 the fingertip tokens look like the nearest object (.94, chance .20), "
+    "while the pointing direction is still decodable from the hand tokens (R2 .70-.93 vs .46 from position alone): present but "
+    "unused. (3) Readout, layers 17-25: ten heads write it into the answer text; region patching shows the hand-off at L18-24 "
+    "(answer text .92 by L24; fingertip alone .20-.26 early because the information is spread over nearby image tokens; all image "
+    "tokens together carry the full decision through L12). The objects' own tokens carry nothing. "
+    "Real photos: fingertip knockout flips 11% of correct answers (random 1%, words-only 0.4%). The rank-1 edit, trained only on "
+    "synthetic scenes with the model frozen, lifts other-nearer accuracy from .50 to .73 [.66, .80] on 590 train photos, "
+    "target-nearer unchanged; it works by keeping the direction readable late (L26 R2 .47 vs .20). "
+    "Caveats: Qwen only; top-10 heads are general answer heads on real photos.")
 stages = [
-    ("Read-in  L12\u201323", "text attends to the fingertip (head 18:15)", "knockout fixes .29\u2013.42; random 0"),
-    ("Fingertip tokens  by L24", "look like the nearest object (.94)", "direction decodable (R\u00b2 .70\u2013.93) but unused"),
-    ("Readout  L17\u201325", "10 heads write it into the answer", ".92 held-out, .87 arrow; random .04"),
+    ("1  Reads the fingertip", "layers 12–23"),
+    ("2  Finds the nearest object", "direction is there, but ignored"),
+    ("3  Writes it into the answer", "layers 17–25"),
 ]
 SW = 2.85
-for k, (h, a, b) in enumerate(stages):
+for k, (h, a) in enumerate(stages):
     x = 0.35 + k * (SW + 0.37)
-    box(s, MSO_SHAPE.ROUNDED_RECTANGLE, x, 1.15, SW, 0.95, RED if k != 1 else BLACK, radius=0.12)
-    text(s, x + 0.12, 1.2, SW - 0.24, 0.9, [(h, 11, WHITE, True), (a, 9.5, WHITE, False), (b, 8.5, WHITE, False)])
+    box(s, MSO_SHAPE.ROUNDED_RECTANGLE, x, 1.15, SW, 0.8, RED if k != 1 else BLACK, radius=0.12)
+    text(s, x + 0.15, 1.25, SW - 0.3, 0.7, [(h, 13, WHITE, True), (a, 10, WHITE, False)])
     if k < 2:
-        arrow(s, x + SW + 0.04, 1.62, x + SW + 0.33, 1.62)
-image(s, "fig2_regionpatch.png", 0.35, 2.25, 3.55, 1.55, folder=FIGS)
-text(s, 0.35, 3.82, 3.55, 0.6, [("Region patching (209 pairs): decision on fingertip/hand tokens, handed to the answer "
-                                 "text at L18\u201324; objects\u2019 own tokens \u2248 0.", 8.5, MID, False)])
-image(s, "real_wrong_3.png", 4.05, 2.25, 2.4, 1.8)
-text(s, 4.05, 4.08, 2.4, 0.6, [("Same photo: base → coffee machine (nearer the fingertip); with the rank-1 fix → cellphone.", 8.5, MID,
-                                False)])
+        arrow(s, x + SW + 0.04, 1.55, x + SW + 0.33, 1.55)
+image(s, "real_wrong_3.png", 0.35, 2.15, 4.7, 2.5)
+text(s, 0.35, 4.7, 4.7, 0.3, [([("Without the fix: ", True), ("coffee machine.   ", False),
+                                ("With the fix: ", True), ("cellphone.", False)], 10, INK, False)])
 cd = CategoryChartData()
-cd.categories = ["Other nearer", "Target nearer"]
-cd.add_series("Base", (0.50, 0.79))
-cd.add_series("Rank-1 fix", (0.73, 0.80))
-gf = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(6.6), Inches(2.2), Inches(3.05), Inches(2.45), cd)
+cd.categories = ["Another object nearer\nthe fingertip", "Target nearest\nthe fingertip"]
+cd.add_series("Before", (0.50, 0.79))
+cd.add_series("With the rank-1 edit", (0.73, 0.80))
+gf = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(5.35), Inches(2.1), Inches(4.3), Inches(2.6), cd)
 ch = gf.chart
 ch.has_title = True
-ch.chart_title.text_frame.text = "590 real photos (clean split)"
+ch.chart_title.text_frame.text = "Accuracy on 590 real photos"
 for r in ch.chart_title.text_frame.paragraphs[0].runs:
-    r.font.size, r.font.bold, r.font.name, r.font.color.rgb = Pt(10), True, FONT, INK
+    r.font.size, r.font.bold, r.font.name, r.font.color.rgb = Pt(11), True, FONT, INK
 ch.has_legend = True
 ch.legend.position = XL_LEGEND_POSITION.TOP
 ch.legend.include_in_layout = False
-ch.legend.font.size, ch.legend.font.name = Pt(8.5), FONT
+ch.legend.font.size, ch.legend.font.name = Pt(9), FONT
 va = ch.value_axis
 va.maximum_scale, va.minimum_scale = 1.0, 0.0
 va.visible = False
@@ -263,12 +261,10 @@ plot.has_data_labels = True
 dl = plot.data_labels
 dl.number_format, dl.number_format_is_linked = '.00', False
 dl.position = XL_LABEL_POSITION.OUTSIDE_END
-dl.font.size, dl.font.bold, dl.font.name = Pt(10), True, FONT
+dl.font.size, dl.font.bold, dl.font.name = Pt(11), True, FONT
 for ser, col in zip(plot.series, (LIGHT, RED)):
     ser.format.fill.solid()
     ser.format.fill.fore_color.rgb = col
-text(s, 0.35, 4.3, 3.55, 0.5, [([("Real photos also: ", True), ("fingertip knockout flips 11% of correct answers (random 1%, "
-                                 "words-only 0.4%).", False)], 9, INK, False)])
 
 prs.save(OUT)
 print("saved", OUT)

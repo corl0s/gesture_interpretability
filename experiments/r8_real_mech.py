@@ -33,7 +33,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tqdm import tqdm
 
 from deixis.common import base_parser, load_vlm, out_dir, save_json
-from deixis.yourefit import DEFAULT_ZIP, YouRefIt, center, same_scene_pairs
+from deixis.yourefit import DEFAULT_ZIP, YouRefIt, center, mask_box, same_scene_pairs
 from b3_region_patch import _disk_overlap, _positions_from_pred, _rect_overlap
 from b5_knockout import install_knockout
 from r6_fingertips import angle_to, ext_score, ray_hits_box
@@ -73,6 +73,11 @@ def select_hands(tips, refs, people, max_angle, min_ext):
     return out, stats
 
 
+def hash_id(s):
+    import zlib
+    return zlib.crc32(s.encode()) % (2 ** 31)
+
+
 def strip(t):
     import re
     return re.sub(r"(?i)^(a|an|the)\s+", "", t.strip()).strip()
@@ -94,6 +99,13 @@ def main():
     p.add_argument("--tip_frac", type=float, default=64 / 896)
     p.add_argument("--n", type=int, default=0)
     p.add_argument("--out_tag", default="")
+    p.add_argument("--extra", action="store_true",
+                   help="add: the 3 tip-reading heads (+ matched random); fingertip knockout for the language prompt; "
+                        "person-masked image; steering of the fingertip tokens toward the target")
+    p.add_argument("--only_base", action="store_true", help="base condition only (e.g. with --reft)")
+    p.add_argument("--reft", default="", help="reft.pt from b4_reft: apply the learned edit in every forward")
+    p.add_argument("--steer_layers", default="20", help="decoder layers where the fingertip tokens are steered")
+    p.add_argument("--steer_alpha", type=float, default=1.0)
     args = p.parse_args()
     random.seed(args.seed)
     vlm = load_vlm(args); vlm.answer_aliases = {}
@@ -111,6 +123,13 @@ def main():
         matched.append((L, rng.choice(pool)))
     anyrand = rng.sample([(L, h) for L in range(rl0, rl1 + 1) for h in range(H) if (L, h) not in top], len(top))
     sets = {"top": top, "matched": matched, "any": anyrand}
+    if args.extra:  # the tip-reading heads alone, and the same number of random heads from their layers
+        reader = parse(args.attn_heads)
+        rmatched = []
+        for L, h in reader:
+            pool = [x for x in range(H) if (L, x) not in top and (L, x) not in reader and (L, x) not in rmatched]
+            rmatched.append((L, rng.choice(pool)))
+        sets.update(reader=reader, reader_matched=rmatched)
     print("head sets:", {k: [f"{L}:{h}" for L, h in v] for k, v in sets.items()})
 
     cur = {"heads": {}, "pos": None}
@@ -127,22 +146,62 @@ def main():
         return f
     for L in sorted({L for v in sets.values() for L, _ in v}):
         lm_.layers[L].self_attn.o_proj.register_forward_pre_hook(pre(L))
+    steer_layers = [int(x) for x in args.steer_layers.split(",") if x.strip()]
+    cur["steer"] = None
+
+    def steer_pre(L):
+        def f(module, a, kw):
+            sp = cur["steer"]
+            if sp is None:
+                return None
+            hs = a[0] if a else kw["hidden_states"]
+            y = hs.clone()
+            x = y[0]
+            v = x[sp["tgt"]].float().mean(0) - x[sp["oth"]].float().mean(0)
+            if sp["mode"] == "randdir":
+                g = torch.Generator(device="cpu").manual_seed(sp["seed"] + L)
+                r_ = torch.randn(v.shape, generator=g).to(v.device)
+                v = r_ / r_.norm() * v.norm()
+            x[sp["where"]] = (x[sp["where"]].float() + args.steer_alpha * v).to(x.dtype)
+            if a:
+                return (y,) + tuple(a[1:]), kw
+            kw = dict(kw); kw["hidden_states"] = y
+            return a, kw
+        return f
+    if args.extra:
+        for L in steer_layers:
+            lm_.layers[L].register_forward_pre_hook(steer_pre(L), with_kwargs=True)
+    bank = None
+    if args.reft:
+        from b4_reft import ReFTBank, reft_hooks
+        saved = torch.load(args.reft, map_location="cpu", weights_only=False)
+        bank = ReFTBank(saved["layers"], saved["pos"], saved["rank"], saved["d"], saved.get("share_pos", False))
+        bank.load_state_dict({k: v for k, v in saved["state_dict"].items() if not k.endswith(".base")})
+        bank.text_scope = saved.get("text_scope", "all")
+        bank.to(vlm.device).eval()
+        print(f"loaded ReFT {args.reft}: layers {bank.layers}, pos {bank.pos}, rank {bank.rank}")
+    import contextlib
+
+    def edit(enc):
+        return reft_hooks(vlm, bank, enc) if bank is not None else contextlib.nullcontext()
     st = install_knockout(vlm)
     k0, k1 = (int(x) for x in args.ko_layers.split("-"))
     ko_layers = set(range(k0, k1 + 1))
 
-    def ld(enc, correct, heads=None, ko=None):
+    def ld(enc, correct, heads=None, ko=None, steer=None):
         byL = {}
         for L, h in heads or []:
             byL.setdefault(L, []).append(h)
         cur.update(heads=byL, pos=vlm.text_positions(enc).to(vlm.device))
         if ko is not None:
             st.update(layers=ko_layers, q=vlm.text_positions(enc), k=ko)
+        if steer is not None:
+            cur["steer"] = {k: (v.to(vlm.device) if torch.is_tensor(v) else v) for k, v in steer.items()}
         try:
-            with torch.no_grad():
+            with torch.no_grad(), edit(enc):
                 lg = vlm.model(**enc.inputs, use_cache=False, logits_to_keep=1).logits[0, -1].float()
         finally:
-            cur.update(heads={}, pos=None); st.update(layers=set(), q=None, k=None)
+            cur.update(heads={}, pos=None, steer=None); st.update(layers=set(), q=None, k=None)
         other = "B" if correct == "A" else "A"
         return vlm.answer_logprob(lg, correct) - vlm.answer_logprob(lg, other)
 
@@ -151,7 +210,7 @@ def main():
         cfg = lm_.config; old = cfg._attn_implementation
         cfg._attn_implementation = "eager"
         try:
-            with torch.no_grad():
+            with torch.no_grad(), edit(enc):
                 out = vlm.model(**enc.inputs, use_cache=False, output_attentions=True, logits_to_keep=1)
         finally:
             cfg._attn_implementation = old
@@ -200,6 +259,8 @@ def main():
         row = {"id": i, "other_id": b.id, "target": na, "other": nb, "tip": tip,
                "tip_to_target": math.dist(tip, center(ta)), "tip_to_other": math.dist(tip, center(tb)),
                "has_rand_disc": spot is not None, "res": {}}
+        pbox = (people.get(i) or {}).get("box")
+        masked = mask_box(img, [v * s for v in pbox]) if (args.extra and pbox) else None
         for prompt in ("gesture", "language"):
             for order in (0, 1):
                 A_, B_ = (na, nb) if order == 0 else (nb, na)
@@ -208,16 +269,34 @@ def main():
                 enc = vlm.encode(img, q)
                 tipk = _positions_from_pred(vlm, enc, lambda z: _disk_overlap(z, tip, R))
                 rk = _positions_from_pred(vlm, enc, lambda z: _disk_overlap(z, spot, R)) if spot else None
-                conds = {"base": {}, "heads_top": {"heads": sets["top"]}, "heads_matched": {"heads": sets["matched"]},
-                         "heads_any": {"heads": sets["any"]}}
-                if prompt == "gesture":
-                    conds["ko_tip"] = {"ko": tipk}
-                    if rk is not None:
-                        conds["ko_rand"] = {"ko": rk}
+                if args.only_base:
+                    conds = {"base": {}}
+                else:
+                    conds = {"base": {}, "heads_top": {"heads": sets["top"]},
+                             "heads_matched": {"heads": sets["matched"]}, "heads_any": {"heads": sets["any"]}}
+                    if prompt == "gesture" or args.extra:
+                        conds["ko_tip"] = {"ko": tipk}
+                        if rk is not None:
+                            conds["ko_rand"] = {"ko": rk}
+                    if args.extra:
+                        conds["heads_reader"] = {"heads": sets["reader"]}
+                        conds["heads_reader_matched"] = {"heads": sets["reader_matched"]}
+                        if prompt == "gesture":
+                            tg = _positions_from_pred(vlm, enc, lambda z: _rect_overlap(z, ta))
+                            ot = _positions_from_pred(vlm, enc, lambda z: _rect_overlap(z, tb))
+                            if len(tg) and len(ot) and len(tipk):
+                                base_sp = {"tgt": tg, "oth": ot, "seed": hash_id(i)}
+                                conds["steer_tip"] = {"steer": dict(base_sp, where=tipk, mode="dir")}
+                                conds["steer_tip_randdir"] = {"steer": dict(base_sp, where=tipk, mode="randdir")}
+                                if rk is not None and len(rk):
+                                    conds["steer_randdisc"] = {"steer": dict(base_sp, where=rk, mode="dir")}
                 for cname, kw in conds.items():
                     key = f"{prompt}|{cname}"
                     row["res"][key] = row["res"].get(key, 0.0) + ld(enc, corr, **kw)
-                if prompt == "gesture" and order == 0:
+                if masked is not None and prompt == "gesture":
+                    key = "gesture|person_masked"
+                    row["res"][key] = row["res"].get(key, 0.0) + ld(vlm.encode(masked, q), corr)
+                if prompt == "gesture" and order == 0 and not args.only_base:
                     row["n_tip_tokens"] = int(len(tipk))
                     ks = {"tip": tipk}
                     if rk is not None:
@@ -239,8 +318,19 @@ def main():
         pr, _ = k.split("|")
         d = [r["res"][k] - r["res"][f"{pr}|base"] for r in rows if k in r["res"]]
         summ[k]["delta_ld_median"] = round(float(np.median(d)), 3)
+    for k in keys:  # flips of base-correct frames, and gains on base-wrong frames
+        if k.endswith("|base"):
+            continue
+        pr = k.split("|")[0]
+        ok = [r for r in rows if k in r["res"] and r["res"][f"{pr}|base"] > 0]
+        bad = [r for r in rows if k in r["res"] and r["res"][f"{pr}|base"] <= 0]
+        summ[k]["flip_correct_to_wrong"] = round(float(np.mean([r["res"][k] <= 0 for r in ok])), 4) if ok else None
+        summ[k]["fix_wrong_to_right"] = round(float(np.mean([r["res"][k] > 0 for r in bad])), 4) if bad else None
     near = [r for r in rows if r["tip_to_target"] < r["tip_to_other"]]
     far = [r for r in rows if r["tip_to_target"] >= r["tip_to_other"]]
+    for k in keys:
+        if k.startswith("gesture|"):
+            summ.setdefault("other_nearer_acc", {})[k] = round(float(np.mean([r["res"][k] > 0 for r in far if k in r["res"]])), 4) if far else None
     summ["proximity"] = {"target_nearer_acc": round(float(np.mean([r["res"]["gesture|base"] > 0 for r in near])), 4) if near else None,
                          "other_nearer_acc": round(float(np.mean([r["res"]["gesture|base"] > 0 for r in far])), 4) if far else None,
                          "n_target_nearer": len(near), "n_other_nearer": len(far)}

@@ -51,6 +51,7 @@ def main():
     p.add_argument("--obj_margin", type=float, default=16 / 896)
     p.add_argument("--n", type=int, default=0)
     p.add_argument("--out_tag", default="")
+    p.add_argument("--reft", default="", help="reft.pt: record the representations with the learned edit applied")
     args = p.parse_args()
     vlm = load_vlm(args)
     lm = vlm.model.model.language_model
@@ -71,12 +72,23 @@ def main():
     for L in range(NL):
         lm.layers[L].register_forward_pre_hook(make(L), with_kwargs=True)
 
+    bank = None
+    if args.reft:
+        from b4_reft import ReFTBank, reft_hooks
+        saved = torch.load(args.reft, map_location="cpu", weights_only=False)
+        bank = ReFTBank(saved["layers"], saved["pos"], saved["rank"], saved["d"], saved.get("share_pos", False))
+        bank.load_state_dict({k: v for k, v in saved["state_dict"].items() if not k.endswith(".base")})
+        bank.text_scope = saved.get("text_scope", "all")
+        bank.to(vlm.device).eval()
+        print(f"loaded ReFT {args.reft}")
+    import contextlib
+
     def collect(enc, groups):
         st["groups"] = {k: v.to(vlm.device) for k, v in groups.items()}
         st["img"] = enc.image_pos.to(vlm.device)
         st["out"] = {k: [None] * NL for k in list(groups) + ["_img"]}
         try:
-            with torch.no_grad():
+            with torch.no_grad(), (reft_hooks(vlm, bank, enc) if bank is not None else contextlib.nullcontext()):
                 vlm.model(**enc.inputs, use_cache=False, logits_to_keep=1)
         finally:
             out = st["out"]; st.update(groups=None, img=None, out=None)
@@ -122,9 +134,19 @@ def main():
         }
         if not all(len(v) for v in groups.values()):
             continue
+        cn = center(ta) if math.dist(tip, center(ta)) < math.dist(tip, center(tb)) else center(tb)
+        mir = (2 * cn[0] - tip[0], 2 * cn[1] - tip[1])
+        if R <= mir[0] <= img.width - R and R <= mir[1] <= img.height - R:
+            mk = _positions_from_pred(vlm, enc, lambda z: _disk_overlap(z, mir, R)
+                                      and not _rect_overlap(z, dil(ta)) and not _rect_overlap(z, dil(tb))
+                                      and not _rect_overlap(z, hand_box))
+            if len(mk):
+                groups["MIR"] = mk
         f = collect(enc, groups)
         if any(v is None for v in f.values()):
-            continue
+            f = {k: v for k, v in f.items() if v is not None}
+            if any(k not in f for k in ("TIP", "HAND", "TGT", "OTH", "_img")):
+                continue
         d = (lmk[8][0] - lmk[5][0], lmk[8][1] - lmk[5][1]); n_ = math.hypot(*d) + 1e-9
         recs.append({"id": i, "scene": a.scene, "f": {k: v.astype(np.float16) for k, v in f.items()},
                      "target_nearer": math.dist(tip, center(ta)) < math.dist(tip, center(tb)),
@@ -139,12 +161,25 @@ def main():
             c = f["_img"][L]
             like_tgt[k, L] = cos(f["TIP"][L] - c, f["TGT"][L] - c) > cos(f["TIP"][L] - c, f["OTH"][L] - c)
     tn = np.array([r["target_nearer"] for r in recs])
+    mi = [k for k, r in enumerate(recs) if "MIR" in r["f"]]
+    if mi:  # mirrored disc: equally far from the nearer object, on its other side, away from the hand
+        mir_near = np.zeros((len(mi), NL), bool)
+        for j, k in enumerate(mi):
+            f = {kk: v.astype(np.float32) for kk, v in recs[k]["f"].items()}
+            for L in range(NL):
+                c = f["_img"][L]
+                lt = cos(f["MIR"][L] - c, f["TGT"][L] - c) > cos(f["MIR"][L] - c, f["OTH"][L] - c)
+                mir_near[j, L] = lt if recs[k]["target_nearer"] else not lt
     like_near = np.where(tn[:, None], like_tgt, ~like_tgt)
     out = {"n": len(recs), "selection": sel, "layers": NL,
            "tip_like_nearer": like_near.mean(0).round(4).tolist(),
            "tip_like_target_when_target_nearer": like_tgt[tn].mean(0).round(4).tolist() if tn.any() else None,
            "tip_like_other_when_other_nearer": (~like_tgt[~tn]).mean(0).round(4).tolist() if (~tn).any() else None,
            "n_target_nearer": int(tn.sum()), "n_other_nearer": int((~tn).sum())}
+    if mi:
+        tip_near_same = np.where(tn[mi][:, None], like_tgt[mi], ~like_tgt[mi])
+        out.update(n_mirror=len(mi), mirror_like_nearer=mir_near.mean(0).round(4).tolist(),
+                   tip_like_nearer_mirror_frames=tip_near_same.mean(0).round(4).tolist())
     cor = np.array([r["correct"] if r["correct"] is not None else np.nan for r in recs], dtype=float)
     for name, mask in (("correct", cor == 1), ("wrong", cor == 0)):
         out[f"tip_like_target_{name}"] = like_tgt[mask].mean(0).round(4).tolist() if mask.any() else None
@@ -172,6 +207,10 @@ def main():
               f"              {g('tip_like_other_when_other_nearer', L)}              {g('tip_like_target_correct', L)}"
               f"          {g('tip_like_target_wrong', L)}       {out['dir_r2_HAND'][L]} / {out['dir_r2_TIP'][L]}")
     print(f"direction R2 from fingertip position alone: {out['dir_r2_position_only']}")
+    if mi:
+        print(f"distance control (n {len(mi)}): layer  tip~nearer  mirror-disc~nearer")
+        for L in range(0, NL, 2):
+            print(f"  L{L:2d}  {out['tip_like_nearer_mirror_frames'][L]:.3f}   {out['mirror_like_nearer'][L]:.3f}")
 
 
 if __name__ == "__main__":

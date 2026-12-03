@@ -1129,3 +1129,21 @@ Full run 9073140 is queued.
 - Proximity (observational): acc .814 when the target is nearer the fingertip (n 210) vs .342 when the other object is (n 73).
 Conclusion: the fingertip read-in, its causal role and the proximity bias transfer to real photos (Kang-style transfer);
 head specificity does not.
+
+## 2026-12-02 night: does the ReFT fix transfer to real photos? Re-split of the EXISTING r1 runs by verified fingertip proximity (CPU only)
+Frames with a verified hand (283), from the 1000 r1 test pairs: 294 target-nearer judgments, 108 other-nearer.
+| run | prompt | target-nearer acc | other-nearer acc |
+| base | "Is the hand pointing at the X or the Y?" | .769 | .407 |
+| ReFT F2 (rank 1) | same | .752 | .713 |
+| dir8k LoRA | same | .755 | .796 |
+| F3 / F4 / F5 | same | .741 / .816 / .755 | .574 / .556 / .565 |
+| base | A/B (as r8) | .830 | .472 |
+| ReFT F2 | A/B | .816 | .657 |
+| dir8k LoRA | A/B | .803 | .694 |
+| D4 / F3 / F4 / F5 | A/B | .837/.813/.803/.803 | .481/.639/.583/.509 |
+McNemar on other-nearer: F2 vs base 41 wrong->right / 8 right->wrong (p 2e-6, gesture prompt); A/B 27/7 (p 8e-4).
+dir8k vs base 45/3 and 28/4. The p-values are optimistic: the 108 judgments come from fewer distinct frames (overlapping pairs, both orders).
+=> The earlier "no change on real photos" (acc .70 -> .70) was DILUTION: in most real photos the target is also the nearest
+object. Where the proximity failure actually occurs, the rank-1 edit (trained only on synthetic images) raises accuracy
+.41 -> .71 without hurting target-nearer frames. The fix transfers.
+r9 real-photo probe (patch 28) sent to SCC.

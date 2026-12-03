@@ -1240,3 +1240,7 @@ arm, 19 Nov); people_train.json will use v2 (score >= .7, most pointing-like arm
 - J12b r6 train (9076279): 2970 frames, hand in 2520 (.848); MCP->TIP hits the box .568 (test .629), within 15 deg .374, median
   24.1 deg. Misses are mostly the hanging hand (filtered by select_hands). Sheet: results_scaled/yourefit/fingertips_train_examples.jpg.
   J15/J16 released; J13 steering repeat running since 02:10.
+- J13 fine steering sweep at L20 (9078555, L40S): alpha .25: fix .138, 10 vs 0 (p .002); alpha .5: acc .693 -> .742,
+  fix .161, ZERO flips, other-nearer .34 -> .44, 14 vs 0 (p 1.2e-4); alpha 1: identical to J1 (deterministic; same frames, so NOT
+  an independent replication); alpha 1.5: 9 vs 4 (p .27). A clear dose-response: small nudges help, larger break. Alpha was chosen
+  on the test frames, so the independent confirmation is J18 (the train split, alphas .25/.5/1).

@@ -1201,3 +1201,11 @@ Steer smoke 9075903, J6 9075904, J7 9075905, J8 headscan 9075906, J9 r11 9076274
 J12a r_people train 9076278, J12b r6 train 9076279. people_test.json is the v1 rule (highest-scoring person + most-extended
 arm, 19 Nov); people_train.json will use v2 (score >= .7, most pointing-like arm). They can differ only in multi-person frames
 (person box / hip keypoints). Accepted; noted.
+
+## 2026-12-03 00:15: J9 r11 robustness (bootstrap 95% CIs; other-nearer split by box centre / nearest edge / edge excluding large or overlapping boxes)
+- Proximity bias holds in every split: base other-nearer .342 [.23,.44] (n 73) / .359 [.26,.46] (78) / .323 [.22,.43] (65) vs
+  target-nearer .81-.82 [.75,.87]. Non-overlapping CIs everywhere.
+- ReFT F2: other-nearer .658 [.55,.77] / .654 [.54,.76] / .615 [.49,.72]: above base's CI in all splits; target-nearer .82-.84.
+- Steering (alpha 1) other-nearer .40-.46: overlaps base's frame-level CI (n is small); the paired McNemar (12 vs 1) is the right test.
+- Person masked: other-nearer .59-.60 [.45,.71], above base in all splits.
+=> The headline real-photo numbers (bias; fix transfer) survive the box-noise checks.

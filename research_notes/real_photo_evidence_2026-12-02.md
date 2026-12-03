@@ -10,14 +10,14 @@ found on synthetic minimal pairs to untouched real photos and compare with match
 
 | # | Claim | Evidence (real photos) | Control | Status |
 |---|---|---|---|---|
-| 1 | Proximity bias | acc .34 (other object nearer the fingertip, n 73) vs .81 (target nearer, n 210) | observational split; box-centre noise ~15-30% (r10 sheet) | strong; robustness (edge distance, CIs) pending r11 |
+| 1 | Proximity bias | acc .34 (other object nearer the fingertip, n 73) vs .81 (target nearer, n 210) | observational split; box-centre noise ~15-30% (r10 sheet) | strong; holds with edge distance and excluding large boxes: .32-.36 [CI to .46] vs .81-.82 (r11) |
 | 2 | The bias needs the gesture | person masked: other-nearer acc .34 -> .60 | - | supports |
 | 3 | Text reads the fingertip region | head 18:15 attention .108 (tip) vs .010 (random disc), tip > random in 100% of frames | size-matched random disc | strong |
 | 4 | That read is used, and only for pointing | knockout text->tip disc (L12-23): 11.2% of correct answers flip vs 0.5% (random disc); language prompt: 0.4% | random disc; language prompt | strong |
 | 5 | What is read at the fingertip causes the answer | steering the tip tokens at L20 by (target - other) mean residual: fixes 14.9% of wrong answers, other-nearer .34 -> .43 | same-norm random direction (2.3%), same vector at a random disc (1.1%); McNemar p .003 | causal, modest effect at alpha 1; alpha/layer sweep pending (J6/J7) |
 | 6 | The direction is present but not used | HAND direction R2 .78 at L20 (fingertip position alone .01) | position-only decoding | strong |
 | 7 | Fingertip tokens converge on the nearest object | tip ~ nearer .75 -> .89 (L20-24); .98 in other-nearer & wrong frames | mirrored disc at the same distance: .63-.73 (flat) | WEAK: mostly locality; fingertip-specific excess +.13 (L0) -> +.22 (L12-22) |
-| 8 | The synthetic fix transfers | rank-1 ReFT (trained only on synthetic images): other-nearer .34 -> .66, target-nearer .81 -> .82, overall .69 -> .78, language unchanged | same frames, no repeats | strong |
+| 8 | The synthetic fix transfers | rank-1 ReFT (trained only on synthetic images): other-nearer .34 -> .66, target-nearer .81 -> .82, overall .69 -> .78, language unchanged | same frames, no repeats; r11: .62-.66, CI above base in all splits | strong |
 | 9 | How the fix works | keeps the direction decodable at the fingertip in late layers (TIP dir R2 at L26 .47 vs .20); does NOT reduce tip ~ nearer | layers 0-12 identical with/without the edit (hook check) | supports |
 | 10 | Pointing-specific heads | top-10 synthetic heads: gesture LD -37%, language LD -35%; the 3 tip-reading heads alone hurt language MORE (-4.3 vs -1.1) | matched random heads ~0 | NOT supported: general answer heads; single-head scan pending (J8) |
 

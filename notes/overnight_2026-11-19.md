@@ -1160,3 +1160,13 @@ r9 real-photo probe (patch 28) sent to SCC.
   peaking at the L20-24 hand-off. A control (a disc at the same distance on the far side of each object) would tighten this.
 - These CV splits used Python's per-process hash (not exactly reproducible); fixed in fc1d3fd for future runs.
 Matches synthetic: the fingertip tokens converge on the nearest object by L20-24 while the direction stays decodable.
+
+## 2026-12-02 night: real-photo follow-ups (patch 29)
+- J2 r8_reftF2 (9073658): the F2 rank-1 ReFT on the SAME 283 r8 frames (one partner each, no repeats): gesture acc .693 -> .781;
+  OTHER-NEARER .342 -> .658 (n 73 distinct photos); target-nearer .814 -> .824; language .993 -> .989. Confirms the
+  re-split: the synthetic-trained edit transfers to real photos where the proximity error happens, at no cost elsewhere.
+- J5 r10 nearer sheet (9073661): most other-nearer tiles are the intended case (pointing past a nearby object at a farther
+  target). Label noise in 20 sampled other-nearer tiles: about 3 with a box-centre artefact (a large jacket box next to the
+  body) and about 3 with probably misplaced cross-frame boxes (the camera may have moved). So roughly 15-30% noise in the
+  other-nearer split; report it, and consider excluding by eye.
+- J1 smoke OK (n 3; all new conditions run, base numbers identical). Full J1 queued; J3 mirror and J4 probe+ReFT queued.

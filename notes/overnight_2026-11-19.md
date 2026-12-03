@@ -1259,3 +1259,12 @@ arm, 19 Nov); people_train.json will use v2 (score >= .7, most pointing-like arm
   overall .729 -> .784 (36/22, p .087). Only those people: other-nearer .231 -> .769 (n 13).
   => Report the test-split fix EXCLUDING those 8 people (or flag the overlap). The TRAIN split is the clean independent test
   (J15 base vs J16 F2: other-nearer .733 with F2; base pending).
+
+## 2026-12-03 ~03:00: TRAIN-SPLIT REPLICATION (clean: no frame or person overlap with the F2 hand crops); n 590, base acc .708
+- Fingertip knockout: flip .108 vs random disc .014 (42 vs 3, McNemar p 9e-10); rel drop .179 vs .000 (p 4e-25). [test .112 / .005]
+- Top-10 heads: flip .139, rel drop .420 vs matched -.075 (p 1e-45); language rel drop .348: again general. [test same pattern]
+- Attention: 18:15 tip .103 vs random .0095 (tip > random in 99.8%), p 3e-98; 22:11, 23:30 likewise.
+- Proximity: target-nearer .785 (n 433) vs other-nearer .497 (n 157). Same direction, smaller gap than test (.81 vs .34).
+- F2 ReFT (independent): all .708 -> .780 (99 fixed / 57 broken, p .001); OTHER-NEARER .497 -> .732 (48/11, p 1.2e-6);
+  target-nearer .785 -> .797 (p .68). Gain +23.5 points where the error occurs (test excluding overlapping people: +27).
+=> All test-split real-photo findings replicate on 590 independent frames.

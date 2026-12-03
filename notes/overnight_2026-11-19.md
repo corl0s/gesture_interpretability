@@ -1107,3 +1107,14 @@ Remaining for completeness: tie the rank-1 ReFT repair to these layers/heads; no
   the MISS tiles, the wrong hand (hanging at the side) was picked: max ext_score is the weak point, not the landmarks.
 - 658 validated frames (the ray hits the target) are used to build the paste pairs. Selection uses the GT box (validation only).
 - r7 full run 9072323 is on hold until the user approves a 1-pair preview (9072332). Extra preview 9072331 is held; qdel needs user OK.
+
+## 2026-12-02 evening: real photos, step 2 (r8, mechanism transfer, Kang-style). Pasting (r7) dropped.
+Paste pairs were dropped after two previews: the first used the wrong hand; the second was clean, but the target sat at the
+fingertip (people point from close up), so the pasted object was not the nearest one. Pasting also looks artificial and
+covers other objects. Hand selection (patch 26): 283 of 1251 frames, 2 ambiguous.
+r8 smoke (9073139, n=3, so not conclusions): head 18:15 puts .14 of its attention on the fingertip disc vs .013 on a random
+disc (22:11 .070 vs .003; 23:30 .055 vs .007); the tip knockout lowered LD in 3/3 frames and the random disc did not.
+Caveats from SCC: with base answers mostly wrong, an ablation that shrinks |LD| shows up as a positive delta. The top heads
+also cut LANGUAGE-prompt LD by about 10, so on real photos they may be general readout heads, not gesture-specific.
+=> When the full run is in, analyse correct-base frames separately, and compare top vs matched on gesture minus language.
+Full run 9073140 is queued.

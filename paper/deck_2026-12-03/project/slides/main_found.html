@@ -1,0 +1,20 @@
+<section id="main_found" class="alt">
+<p class="eyebrow">2 · What I have found (Qwen3-VL-8B)</p>
+<h2>It has the direction, but reads the fingertip</h2>
+<div style="display:flex; flex-direction:row; align-items:center; margin-top:8px">
+<div class="card" style="width:330px"><p class="tag">Image</p><h3>Fingertip tokens</h3><p class="txt">Hold the direction, but turn into “the nearest object”</p></div>
+<x-connector style="width:64px; color:#14213D; border-width:3px"></x-connector>
+<div class="card" style="width:330px"><p class="tag">Layers 12–23</p><h3>Question words</h3><p class="txt">Read the image around the fingertip</p></div>
+<x-connector style="width:64px; color:#14213D; border-width:3px"></x-connector>
+<div class="card" style="width:330px"><p class="tag ray">Layers 21–23</p><h3>10 attention heads</h3><p class="txt">Carry it into the answer</p></div>
+<x-connector style="width:64px; color:#14213D; border-width:3px"></x-connector>
+<div class="card" style="width:330px; background:#14213D; border-color:#14213D"><p class="tag" style="color:#F0A070">Answer</p><h3 style="color:#F7F5F0">Nearest object</h3><p class="txt" style="color:#C9D3E3">not the pointed-at one</p></div>
+</div>
+<div class="cols" style="margin-top:40px; flex:0; gap:32px">
+<div class="card stage" style="--i:0"><p class="big ray" style="font-size:80px">.92</p><p class="txt">of the effect carried by 10 heads on new scenes (random heads: .04)</p></div>
+<div class="card stage" style="--i:1"><p class="big foil" style="font-size:80px">.94</p><p class="txt">fingertip tokens resemble the nearest object by layer 24; direction still readable</p></div>
+<div class="card stage" style="--i:2"><p class="big ray" style="font-size:80px">.98</p><p class="txt">accuracy after a tiny edit at layers 12–21 (synthetic; not yet on real photos)</p></div>
+<div class="card stage" style="--i:3"><p class="big" style="font-size:80px">Real</p><p class="txt">photos: same heads and fingertip test [running]</p></div>
+</div>
+<aside>Four experiments behind this slide (details in backup): region patching places the hand-off at layers 20–24; head patching finds the 10 heads (held-out .92, arrow cue .87); attention knockout shows the fingertip read is needed and specific; the fingertip probe shows the fingertip tokens converge on the nearest object while the direction stays decodable. The edit is rank 1 (about 164k parameters, model frozen). Real photos: the synthetic heads and fingertip test are being applied to untouched YouRefIt photos, Kang-style; first check (3 photos): head 18:15 looks at the fingertip about 10× more than at a random spot.</aside>
+</section>

@@ -1,0 +1,16 @@
+<section id="main_why">
+<p class="eyebrow">1 · Why this problem</p>
+<h2>People point; today’s models get it wrong</h2>
+<div class="cols">
+<div class="col" style="gap:24px; flex:0.9">
+<p class="txt">“Bring me <b>that</b> one.” Robots, smart glasses and assistants that see the user all have to follow a pointing hand.</p>
+<p class="txt">Models fail in a specific way: they name the object <b>at the fingertip</b>, not the one the finger points <b>toward</b>.</p>
+<p class="txt">Benchmarks show <i>that</i> they fail. My thesis opens the model to find <b>where and why</b>, so a fix can target the cause.</p>
+</div>
+<div class="col" style="gap:24px; flex:1.1">
+<div class="card stage" style="--i:0"><p class="big foil" style="font-size:88px">58% vs 96%</p><p class="txt">Qwen3-VL-8B vs humans on real egocentric pointing (EgoPoint-Bench, ACL 2026 Findings)</p></div>
+<div class="card stage" style="--i:1"><p class="big foil" style="font-size:88px">.79 vs .03</p><p class="txt">My controlled test: object at the fingertip vs the pointed-at object. A 4× larger model (32B) fails the same way.</p></div>
+</div>
+</div>
+<aside>Motivation in one minute. EgoPoint-Bench (Li et al., arXiv 2604.21461) shows the failure on real data and names it: the model picks the object near the hand. My controlled test reproduces it by moving only the fingertip, which is what makes it possible to look inside. Starting hypothesis from Kang et al. (spatial IDs): the gesture becomes the pointed-at object’s spatial ID. It does not; pointing takes its own route.</aside>
+</section>

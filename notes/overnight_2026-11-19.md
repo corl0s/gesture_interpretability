@@ -1251,3 +1251,11 @@ arm, 19 Nov); people_train.json will use v2 (score >= .7, most pointing-like arm
   => A pointing-SELECTIVE head GROUP exists in L19-24: no single head is selective, but jointly they hurt pointing about 3x more
   than language (the opposite of matched heads). Revises claim 10: the top-10 synthetic heads are general, but a selective set of
   mid-layer heads (overlapping the synthetic movers 21:11, 21:18) carries pointing.
+- !! LEAKAGE CHECK (SCC): F2's photo hands (--hand_dir data/hands_yrf_preview, 8 hands) are crops of YouRefIt TEST frames
+  (8 people, cs_p_241/269/276/277/281/284/312/324). r8 test: 4 frames ARE hand-source frames; 28/283 share a person with an F2
+  hand. Train: 0 shared frames or people (person prefixes never cross splits). So F2 is NOT purely synthetic-trained w.r.t. the
+  test split; my earlier statement ("hands from separate plain-background photos") was wrong.
+  Test sensitivity (paired McNemar): excluding the 8 people, other-nearer .367 -> .633 (n 60; 19 fixed / 3 broken; p .0009);
+  overall .729 -> .784 (36/22, p .087). Only those people: other-nearer .231 -> .769 (n 13).
+  => Report the test-split fix EXCLUDING those 8 people (or flag the overlap). The TRAIN split is the clean independent test
+  (J15 base vs J16 F2: other-nearer .733 with F2; base pending).

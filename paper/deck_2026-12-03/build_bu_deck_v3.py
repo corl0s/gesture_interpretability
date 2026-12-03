@@ -170,35 +170,36 @@ s = new_slide(
     "the fingertip and hand tokens encode (direction vs nearest object, with a position-only control); steering and a "
     "rank-1 LoReFT edit test causality and repair. Step 2 (Kang-style transfer): apply the same components, unchanged, to "
     "untouched YouRefIt photos (MediaPipe fingertip; one verified pointing hand), each against a matched random control: "
-    "random heads from the same layers, a same-size random disc, a same-norm random direction, and a words-only question.")
+    "random heads from the same layers, a same-size random disc, a same-norm random direction, and a words-only question. "
+    "Supporting (not on the slide): linear probes show the direction is decodable from hand tokens (R2 .70-.93 vs .46 from "
+    "position alone); steering the fingertip tokens at L20 fixes 30 real-photo answers vs 0 for a random direction.")
 image(s, "syn_regions.png", 0.35, 1.2, 2.5, 2.5, folder=SYN)
 text(s, 0.35, 3.75, 2.5, 0.35, [("Regions: fingertip, hand, target, other", 9, MID, False)])
 image(s, "real_right_1.png", 0.35, 4.0, 1.5, 1.0)
 text(s, 1.93, 4.05, 0.95, 0.95, [("Real photo: fingertip disc (cyan) vs random disc (dashed)", 8, MID, False)])
 tiles = [
-    ("Region patching", "Copy a region\u2019s activations from one image of the pair into the other, per layer.",
-     "where is the decision?", "random region"),
-    ("Head patching", "Same, one attention head at a time; then the top heads jointly, on held-out scenes.",
-     "which heads move it?", "random heads, same layers"),
-    ("Attention knockout", "Block text tokens from attending to the fingertip disc in chosen layers.",
-     "is the fingertip read used?", "same-size random disc"),
-    ("Linear probes", "Decode pointing direction and \u201cwhich object\u201d from fingertip / hand tokens per layer.",
-     "what is stored there?", "fingertip position only"),
-    ("Steering", "Add (target \u2212 other) residual to the fingertip tokens at one layer.",
-     "does it cause the answer?", "same-norm random direction"),
-    ("Rank-1 LoReFT", "Learn one-direction edit at L12\u201321 (frozen model) on synthetic scenes only.",
-     "can the readout be repaired?", "fixed steering vector"),
+    ("Region patching", "Swap hidden vectors hℓ of one token group (fingertip, hand, objects, answer text) from the clean "
+     "into the corrupt run, per layer.", "where is the decision?",
+     "answer text .92 by L24; objects 0", "random region ≈ 0"),
+    ("Head patching", "Swap one head’s output (o_proj input) at text positions; top 10 jointly, on held-out scenes.",
+     "which heads carry it?", ".92 restored (held-out), .87 on arrow", "random heads, same layers: .04"),
+    ("Attention knockout", "Mask attention from text queries to the fingertip-disc keys at L12–23.",
+     "is the fingertip read used?", "real photos: 11% of correct answers flip", "random disc 0.5%; words-only 0.4%"),
+    ("Rank-1 LoReFT", "Learn Φ(h) = h + Rᵀ(Wh + b − Rh), R ∈ ℝ^(1×4096), at L12–21; "
+     "model frozen; synthetic training only.", "can the readout be repaired?",
+     "real photos .50 → .73; arrow .05 → .93", "a fixed steering vector fails"),
 ]
-TX, TW, TH = 3.05, 2.13, 1.62
-for k, (name, how, q, ctrl) in enumerate(tiles):
-    cx = TX + (k % 3) * (TW + 0.1)
-    cy = 1.15 + (k // 3) * (TH + 0.08)
+TX, TW, TH = 3.05, 3.25, 1.62
+for k, (name, how, q, res, ctrl) in enumerate(tiles):
+    cx = TX + (k % 2) * (TW + 0.1)
+    cy = 1.15 + (k // 2) * (TH + 0.08)
     box(s, MSO_SHAPE.ROUNDED_RECTANGLE, cx, cy, TW, TH, GREY, radius=0.07)
     num(s, cx + 0.1, cy + 0.1, k + 1)
-    text(s, cx + 0.48, cy + 0.12, TW - 0.55, 0.3, [(name, 11, RED, True)])
-    text(s, cx + 0.12, cy + 0.48, TW - 0.22, TH - 0.5, [
-        ([("Q: ", True), (q, False)], 9, BLACK, False),
+    text(s, cx + 0.48, cy + 0.14, TW - 0.55, 0.3, [(name, 12, RED, True)])
+    text(s, cx + 0.12, cy + 0.48, TW - 0.22, TH - 0.52, [
+        ([("Q: ", True), (q, False)], 9.5, BLACK, False),
         (how, 9, INK, False),
+        (res, 10.5, RED, True),
         ([("Control: ", True), (ctrl, False)], 8.5, MID, False),
     ])
 text(s, TX, 4.48, 5.2, 0.5, [([("Then on real photos: ", True), ("“Which object is the person pointing at? A) <A>  B) <B>”; "
@@ -267,7 +268,7 @@ for ser, col in zip(plot.series, (LIGHT, RED)):
     ser.format.fill.solid()
     ser.format.fill.fore_color.rgb = col
 text(s, 0.35, 4.3, 3.55, 0.5, [([("Real photos also: ", True), ("fingertip knockout flips 11% of correct answers (random 1%, "
-                                 "words-only 0.4%); steering 30 fixed vs 0. Same in Qwen2.5-VL-7B.", False)], 9, INK, False)])
+                                 "words-only 0.4%).", False)], 9, INK, False)])
 
 prs.save(OUT)
 print("saved", OUT)

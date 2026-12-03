@@ -1235,3 +1235,5 @@ arm, 19 Nov); people_train.json will use v2 (score >= .7, most pointing-like arm
   17:4 .08, 15:9 .07) hurt language MORE (.17, .11, .12). Flips <= 6%. The top-10 effect is distributed. A mild L19-21 cluster
   leans gesture (21:11, 20:17, 21:18, 19:14, 20:15: +3 to +6 points each). Held-out combined test J14 requested (select on the
   150 scanned frames, test on the other 133).
+- J12a people_train (9076278): person found in 2970/2970 train frames (v2 rule); 591 multi-person frames. J12b r6 train
+  (9076279) released. Train replication chained after it: J15 r8 train, J16 r8 train + F2 ReFT, J17 r11 robust train.

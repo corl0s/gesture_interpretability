@@ -1195,3 +1195,9 @@ Matches synthetic: the fingertip tokens converge on the nearest object by L20-24
     move to the prior, and the proximity error largely disappears. The bias needs the gesture.
 SUMMARY real photos: bias yes; fingertip read gesture-specific and causal (knockout + steering); direction present; fix transfers
 (.34 -> .66) by keeping the direction alive late; heads general; tip~nearer probe mostly locality (+.13-.22 fingertip-specific).
+
+## 2026-12-02 23:48: queue (cluster busy; nothing started)
+Steer smoke 9075903, J6 9075904, J7 9075905, J8 headscan 9075906, J9 r11 9076274, J10 r8 7B 9076275, J11 r9 7B 9076276,
+J12a r_people train 9076278, J12b r6 train 9076279. people_test.json is the v1 rule (highest-scoring person + most-extended
+arm, 19 Nov); people_train.json will use v2 (score >= .7, most pointing-like arm). They can differ only in multi-person frames
+(person box / hip keypoints). Accepted; noted.

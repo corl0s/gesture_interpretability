@@ -1118,3 +1118,14 @@ Caveats from SCC: with base answers mostly wrong, an ablation that shrinks |LD| 
 also cut LANGUAGE-prompt LD by about 10, so on real photos they may be general readout heads, not gesture-specific.
 => When the full run is in, analyse correct-base frames separately, and compare top vs matched on gesture minus language.
 Full run 9073140 is queued.
+### r8 FULL (9073140; 283 frames; base gesture acc .693; language acc .993)
+- Attention: 18:15 fingertip .108 vs random disc .010; higher at the tip in 100% of frames (p 5e-48); 22:11 .049 vs .005 (97.5%);
+  23:30 .047 vs .008 (94.7%).
+- Fingertip knockout (text -> tip disc, L12-23): on base-correct frames (n=196) 11.2% flip vs 0.5% for the random disc;
+  relative LD drop .148 vs .000; Wilcoxon p 1e-15. Acc .693 -> .650.
+- 10 synthetic heads zero-ablated: 12.8% flip vs 0.5% matched and 1.0% any-random; relative drop .374 vs -.081 (p 1.7e-26).
+  BUT on the language prompt the same heads cut LD by .347 (p 1e-42), with almost no flips (acc .993). So on real photos they
+  are general answer/readout heads that pointing uses, not pointing-specific. Reword the claim accordingly.
+- Proximity (observational): acc .814 when the target is nearer the fingertip (n 210) vs .342 when the other object is (n 73).
+Conclusion: the fingertip read-in, its causal role and the proximity bias transfer to real photos (Kang-style transfer);
+head specificity does not.

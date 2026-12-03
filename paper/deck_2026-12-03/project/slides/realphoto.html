@@ -1,14 +1,13 @@
 <section id="realphoto" class="alt">
-<p class="eyebrow">Finding 4 · does it hold on real photos?</p>
-<h2>The synthetic mechanism, tested on real photos</h2>
-<p class="txt" style="margin-bottom:28px">As Kang et al. did for spatial IDs: apply what was found on synthetic images to untouched real photos (YouRefIt, verified fingertips) and compare with matched random controls.</p>
-<table class="t">
-<tr><th style="width:34%">Test on real photos</th><th style="width:33%">Synthetic result</th><th style="width:33%">Real photos</th></tr>
-<tr><td>Switch off the 10 heads (vs 10 random heads, same layers)</td><td>Heads carry .92 of the effect; random .04</td><td>[running]</td></tr>
-<tr><td>Block the text’s view of the fingertip (vs a random area)</td><td>Fixes .29 of the error; random 0</td><td>[running]</td></tr>
-<tr><td>Head 18:15 attention: fingertip vs random area</td><td>.14 vs about .01</td><td>[running]</td></tr>
-<tr><td>Accuracy when another object is nearer the fingertip</td><td>Nearest object chosen .79</td><td>[running]</td></tr>
+<p class="eyebrow">Finding 4 · real photos (283 YouRefIt photos, verified fingertips)</p>
+<h2>Same fingertip route, same proximity bias</h2>
+<table class="t" style="font-size:26px">
+<tr><th style="width:30%">Test on real photos</th><th style="width:24%">Synthetic</th><th style="width:46%">Real photos (vs random control)</th></tr>
+<tr><td>Head 18:15 looks at the fingertip</td><td>.14 vs about .01</td><td>.11 vs .010; more at the fingertip in 100% of photos</td></tr>
+<tr><td>Block text → fingertip (layers 12–23)</td><td>Removes .29 of the error</td><td>11% of correct answers flip (random area: 0.5%; p &lt; 10⁻¹⁵)</td></tr>
+<tr><td>Switch off the 10 heads</td><td>Carry .92 of the effect</td><td>13% of correct answers flip (random heads: 0.5%); but they also weaken word-only answers by a third</td></tr>
+<tr><td>Another object nearer the fingertip</td><td>Nearest chosen .79</td><td>Accuracy .34 (vs .81 when the target is nearest)</td></tr>
 </table>
-<p class="small" style="margin-top:20px">Fingertips found with a hand-landmark model and checked against the annotated target. Only frames with exactly one clearly pointing hand are used.</p>
-<aside>Real-photo minimal pairs (pasting objects into YouRefIt) were tried and dropped: few photos qualify (people usually point from close to the target) and the edits look artificial. Instead the mechanism is transferred, as Kang et al. transferred spatial IDs to COCO. Controlled real photo pairs, shot by me, are planned as Part 1 follow-up.</aside>
+<p class="txt" style="margin-top:28px">Takeaway: the fingertip reading and the proximity bias transfer to real photos; on real photos the 10 heads act as general answer heads, not pointing-only.</p>
+<aside>Method, as Kang et al. did for spatial IDs: apply what was found on synthetic pairs to untouched real photos and compare with matched random controls (random heads from the same layers; a random area of the same size). Question: “Which object is the person pointing at? A) target B) another object from the same scene”, both option orders. Fingertips: hand-landmark model, only photos with exactly one clearly pointing hand whose finger line runs through the target. Base accuracy .69. Head ablation cut the LD of the language-only question by 35% (but almost never flips it, accuracy .99), so the heads are part of the general answer read-out that pointing uses. Proximity split is observational: target nearer n=210, other nearer n=73. Real-photo minimal pairs (pasting objects) were tried and dropped.</aside>
 </section>

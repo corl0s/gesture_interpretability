@@ -1222,3 +1222,7 @@ arm, 19 Nov); people_train.json will use v2 (score >= .7, most pointing-like arm
 - J9b robust incl. steering (9078554): every steering condition's other-nearer CI overlaps base in all splits; multi-layer
   steering lowers target-nearer accuracy (.82 -> .69-.76), more than randdir. Confirms: steering is not a fix; the only steering
   evidence is the paired alpha-1 L20 result (replication J13 pending).
+- J10 r8 Qwen2.5-VL-7B (9076275; ko L9-18; 283 frames): base acc .664 (LD median 2.0, less confident than 8B), language .951.
+  Fingertip knockout: 19/187 correct frames flip vs 1/187 for the random disc (McNemar 18 vs 0, p 7.6e-6); relative drop .18 vs .00.
+  Proximity: .733 (target nearer) vs .466 (other nearer): present but weaker than 8B (.81 vs .34).
+  => The fingertip read-in and the proximity bias replicate in a second model (an older Qwen generation, NOT a different family).

@@ -23,14 +23,23 @@ found on synthetic minimal pairs to untouched real photos and compare with match
 
 ## Story that the evidence supports
 The model reads the image around the fingertip in layers 12-23, for pointing questions only. The pointing direction is
-present in the hand tokens, but what is carried to the answer, through general answer heads, is dominated by what lies
-at the fingertip, so the nearest object wins. Steering the fingertip content toward the target changes the answer, and
-a rank-1 edit learned only on synthetic images corrects about half of the real-photo proximity errors by keeping the
-direction signal alive into the readout layers.
+present in the hand tokens mid-network but fades before the readout, and what is carried to the answer is dominated by
+what lies at the fingertip, so the nearest object wins. The carrying is done by heads that are mostly shared with
+ordinary answers, with a pointing-selective group in L19-24. A small nudge of the fingertip content toward the target
+changes the answer (replicated on held-out photos), and a rank-1 edit trained on synthetic scenes corrects about half of
+the real-photo proximity errors (clean train split: .50 -> .73) by keeping the direction signal alive into the readout.
+
+## Replication (final, 2026-12-03)
+- TRAIN split (590 frames; no frame or person overlap with the ReFT hand crops) replicates every test finding:
+  knockout flips 11% vs 1.4%; tip attention 10x; heads general; bias .79 vs .50; F2 other-nearer .50 -> .73 [.66,.80];
+  steering alpha .5: 30 vs 0 (p 2e-9).
+- Qwen2.5-VL-7B (older Qwen generation): fingertip knockout 10% vs 0.5%; bias .73 vs .47; probe pattern the same.
 
 ## Caveats to state
-- Proximity split uses a box from another frame (static camera per video) and box centres; r10 shows ~3/20 misplaced
-  boxes and ~3/20 large-box artefacts. r11 recomputes with edge distance and excludes large boxes.
-- Single model family so far (Qwen3-VL-8B); Qwen2.5-VL-7B real-photo run pending (J10/J11).
-- 283 test frames; the train split (~2970 frames, all held out from the synthetic-only fix) pending (J12).
-- Real-photo minimal pairs were tried (pasted objects) and dropped: few frames qualify and edits look artificial.
+- Proximity split uses a box from another frame (static mounted camera per video) and box centres. r10 shows ~3/20
+  misplaced boxes and ~3/20 large-box artefacts; r11 (edge distance, large boxes excluded) gives the same conclusions.
+- F2's photo hands are crops of 8 YouRefIt TEST-split people: on test report it excluding them (.37 -> .63); the train split
+  is fully clean.
+- Only the Qwen family so far (Qwen3-VL-8B, Qwen2.5-VL-7B); a non-Qwen family is the main remaining gap.
+- Real-photo minimal pairs were tried (pasted objects) and dropped: few frames qualify and the edits look artificial.
+- The "tip tokens become the nearest object" probe is mostly locality on real photos (fingertip-specific excess +.13-.23).

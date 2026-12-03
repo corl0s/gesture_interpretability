@@ -1178,3 +1178,9 @@ Matches synthetic: the fingertip tokens converge on the nearest object by L20-24
   L0 and grows modestly through the read-in layers (+.13 -> +.22). This is weaker than the synthetic convergence (.38 -> .94 on a
   black background). Do NOT claim "the fingertip tokens become the nearest object" on real photos without this caveat;
   steering (J1) is the causal test.
+- J4 r9_reftF2 (9073660): probe with the F2 edit applied. L0-L12 identical to base (the edit acts from L12: hook placement OK).
+  F2 does NOT reduce "tip ~ nearer" (same or slightly higher: L26 .902 vs .859). It DOES keep the pointing direction decodable from
+  the fingertip tokens in late layers: TIP dir R2 at L26 .47 vs .20 (base), L28 .41 vs .15, L34 .15 vs .04; HAND unchanged.
+  => The fix works by keeping the direction signal alive at the fingertip into the readout layers, not by erasing the proximity
+  signal. Consistent with the synthetic F3 result (text-only edits also fix it): the direction is present; the base model lets it
+  decay after L24 while proximity dominates the readout.

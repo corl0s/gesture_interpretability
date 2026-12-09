@@ -78,3 +78,14 @@ Result on 300 base scenes: 5 beside conditions render for 300/300; S beside_far 
 as skipped). The 15 non-beside conditions already met the clear-line rule, so their gen-1 data are kept.
 The 6 beside conditions are re-run (`MODE=beside`, rows_gen2beside_*.jsonl); the analysis uses the newest
 generator version per condition. Gen-1 beside results are reported only as a superseded check.
+
+## Amendment 2 (2026-12-09, before any gen-2 or gen-3 model data were seen)
+On visual review the gen-2 beside tips still nearly touched the foil (25 px), which can read as pointing at it,
+and in the small circle the foil was sometimes only marginally nearer than another object (76 vs 78 px).
+Generator gen 3 for the beside poses: tip 50 px from the foil's edge (+0/10/20/30 if needed); the tip -> target
+line must clear every other object by 30 px; every other object must be >= 1.25 x farther from the tip than the
+foil. Feasibility on 300 base scenes: M and L beside conditions 300/300; S beside_nb 123/300 and S beside_far
+120/300 (the small circle is too crowded; skipped scenes are logged, not replaced). The S beside cells therefore
+have smaller n, and paired tests use the base scenes common to both conditions. Gen-3 rows
+(rows_gen3beside_*.jsonl) supersede gen 1 and gen 2 for the beside conditions; gen-2 results are kept as a check.
+These gen-3 images are the ones used for the human check.

@@ -46,11 +46,14 @@ LENGTHS = {"short": 110, "med": 170, "long": 240}
 ARROW_K = 1.6                               # head 42 px, shaft 14 px
 ARROW_COLOR = G.ARROW_COLOR
 DIST_GAPS = {"d60": 0.6, "d40": 0.4, "d20": 0.2, "d0": 0.0}   # tip -> target edge, fraction of the radius
-BESIDE_GAP = 25                             # tip -> foil edge (px)
+BESIDE_GAP = 50                             # tip -> foil edge (px); gen 1-2: 25
+BESIDE_CLEAR = 30                           # beside: tip -> target line clearance from other objects (px)
+NEAREST_MARGIN = 1.25                       # beside: every other object >= this x farther from the tip than the foil
 BESIDE_RATIO = 1.5                          # tip -> target must be >= this x tip -> foil (gen 1 used 2.0)
 MARGIN = 6
 LETTERS = "ABCDEFGHIJKL"
-GEN = 2   # generator version: 2 = beside poses and all arrows require a clear tip -> target line
+GEN = 3   # generator version: 2 = clear tip -> target line; 3 = beside tip farther from the foil (50 px), line
+          # >= 30 px clear of other objects, foil clearly nearest (next object >= 1.25 x farther)
 QUESTION = "Which object is the arrow pointing at?\n{opts}\nAnswer with the letter."
 
 
@@ -139,11 +142,12 @@ def pose_beside(n, r, t, f, length, half, bx):  # gen 2: also requires a clear t
     much nearer the foil than the target. Returns (tail, aim) or None."""
     fc, tc = slot_xy(f, n, r), slot_xy(t, n, r)
     inward = math.atan2(C[1] - fc[1], C[0] - fc[0])
-    for d in (half[f] + BESIDE_GAP + e for e in (0, 10, 20, 35, 50)):
+    for d in (half[f] + BESIDE_GAP + e for e in (0, 10, 20, 30)):
         for da in sorted(range(-180, 180, 5), key=abs):
             a = inward + math.radians(da)
             tip = (fc[0] + d * math.cos(a), fc[1] + d * math.sin(a))
-            if not in_canvas(tip) or math.dist(tip, tc) < BESIDE_RATIO * math.dist(tip, fc) or not path_clear(tip, tc, bx, t)                     or any(math.dist(tip, slot_xy(k, n, r)) <= math.dist(tip, fc) for k in range(n) if k != f):
+            if not in_canvas(tip) or math.dist(tip, tc) < BESIDE_RATIO * math.dist(tip, fc) or not path_clear(tip, tc, bx, t, BESIDE_CLEAR)                     or any(math.dist(tip, slot_xy(k, n, r)) < NEAREST_MARGIN * math.dist(tip, fc)
+                           for k in range(n) if k != f):
                 continue
             u = unit(tip, tc)
             tail = (tip[0] - length * u[0], tip[1] - length * u[1])

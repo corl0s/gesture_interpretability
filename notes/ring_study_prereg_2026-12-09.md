@@ -65,3 +65,16 @@ Size: 300 base scenes × 21 images × 8 prompts = **50,400 forward passes**. Pil
 
 ## Power
 Paired 10-point differences at ~.6–.7 accuracy need ~150–250 base scenes for 80% power at α = .05; 300 chosen.
+
+## Amendment 1 (2026-12-09, after the gen-1 run, before any gen-2 data)
+A geometry check (not a model result) found that in gen-1 "beside" images the line from the tip to the target
+often passed through another object first (beside_nb: S 97%, M 93%, L 53%; beside_far: S 41%, M 8%, L 0%), so the
+correct answer was ambiguous even for a person. Generator gen 2 (`GEN = 2` in r13_ring.py):
+- every arrow image must have a clear line from the tip to the target centre (12 px outside every other object);
+- in beside poses the foil must be the object nearest the tip, and tip-to-target >= 1.5 x tip-to-foil
+  (gen 1: 2.0, relaxed so the clear-line rule can be met); the far foil may lie on either side of the target;
+- the tip search is finer (5 deg steps, 5 distances).
+Result on 300 base scenes: 5 beside conditions render for 300/300; S beside_far for 231/300 (the rest are logged
+as skipped). The 15 non-beside conditions already met the clear-line rule, so their gen-1 data are kept.
+The 6 beside conditions are re-run (`MODE=beside`, rows_gen2beside_*.jsonl); the analysis uses the newest
+generator version per condition. Gen-1 beside results are reported only as a superseded check.

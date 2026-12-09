@@ -138,7 +138,16 @@ def main():
         with open(f) as fh:
             for line in fh:
                 r = json.loads(line)
-                (skips.__setitem__(r["cid"], skips[r["cid"]] + 1) if r["format"] == "skip" else rows.append(r))
+                if r["format"] == "skip":
+                    if r.get("gen", 1) >= 2:
+                        skips[r["cid"]] += 1
+                else:
+                    rows.append(r)
+    # newest generator version wins per condition (gen 2 re-ran the beside conditions with a clear tip->target line)
+    newest = defaultdict(int)
+    for r in rows:
+        newest[r["cid"]] = max(newest[r["cid"]], r.get("gen", 1))
+    rows = [r for r in rows if r.get("gen", 1) == newest[r["cid"]]]
     seen, uniq = set(), []
     for r in rows:  # pilot and full chunks may overlap
         k = (r["base"], r["cid"], r["format"], r["rot"])
@@ -148,7 +157,7 @@ def main():
     rows = uniq
     for r in rows:
         r["correct"] = r["pick_slot"] == r["target_slot"]
-    out = {"n_rows": len(rows), "n_base": len({r["base"] for r in rows}), "skipped": dict(skips),
+    out = {"generator_version_per_condition": dict(newest), "n_rows": len(rows), "n_base": len({r["base"] for r in rows}), "skipped": dict(skips),
            "letter_mass_median": {f: round(float(np.median([r["letter_mass"] for r in rows if r["format"] == f])), 4)
                                   for f in FORMATS if any(r["format"] == f for r in rows)}}
 

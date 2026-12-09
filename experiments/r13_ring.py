@@ -47,8 +47,10 @@ ARROW_K = 1.6                               # head 42 px, shaft 14 px
 ARROW_COLOR = G.ARROW_COLOR
 DIST_GAPS = {"d60": 0.6, "d40": 0.4, "d20": 0.2, "d0": 0.0}   # tip -> target edge, fraction of the radius
 BESIDE_GAP = 25                             # tip -> foil edge (px)
+BESIDE_RATIO = 1.5                          # tip -> target must be >= this x tip -> foil (gen 1 used 2.0)
 MARGIN = 6
 LETTERS = "ABCDEFGHIJKL"
+GEN = 2   # generator version: 2 = beside poses and all arrows require a clear tip -> target line
 QUESTION = "Which object is the arrow pointing at?\n{opts}\nAnswer with the letter."
 
 
@@ -101,6 +103,21 @@ def in_canvas(p):
     return 0 <= p[0] <= S and 0 <= p[1] <= S
 
 
+PATH_MARGIN = 12   # px: the tip -> target line must pass at least this far outside every other object's box
+
+
+def path_clear(tip, tc, bx, t, margin=PATH_MARGIN):
+    """True if the segment from the tip to the target's centre stays outside every other object's box
+    (dilated by margin), i.e. the first object the arrow's line reaches is the target."""
+    L = math.dist(tip, tc)
+    for s in np.linspace(0, 1, max(2, int(L // 2))):
+        x, y = tip[0] + (tc[0] - tip[0]) * s, tip[1] + (tc[1] - tip[1]) * s
+        for k, (x0, y0, x1, y1) in enumerate(bx):
+            if k != t and x0 - margin <= x <= x1 + margin and y0 - margin <= y <= y1 + margin:
+                return False
+    return True
+
+
 def pose_centre(n, r, t, length, aim=None):
     aim = aim or slot_xy(t, n, r)
     u = unit(C, aim)
@@ -116,17 +133,17 @@ def pose_online(n, r, t, length, gap_frac, half):
     return (tip[0] - length * u[0], tip[1] - length * u[1]), tc
 
 
-def pose_beside(n, r, t, f, length, half, bx):
+def pose_beside(n, r, t, f, length, half, bx):  # gen 2: also requires a clear tip -> target line
     """Tip next to the foil, arrow aimed at the target. Searches tip positions around the foil (closest first,
     then nearest to the inward direction) and keeps the first whose arrow clears every object and whose tip is
     much nearer the foil than the target. Returns (tail, aim) or None."""
     fc, tc = slot_xy(f, n, r), slot_xy(t, n, r)
     inward = math.atan2(C[1] - fc[1], C[0] - fc[0])
-    for d in (half[f] + BESIDE_GAP + e for e in (0, 10, 20, 35)):
-        for da in sorted(range(-180, 180, 15), key=abs):
+    for d in (half[f] + BESIDE_GAP + e for e in (0, 10, 20, 35, 50)):
+        for da in sorted(range(-180, 180, 5), key=abs):
             a = inward + math.radians(da)
             tip = (fc[0] + d * math.cos(a), fc[1] + d * math.sin(a))
-            if not in_canvas(tip) or math.dist(tip, tc) < 2 * math.dist(tip, fc):
+            if not in_canvas(tip) or math.dist(tip, tc) < BESIDE_RATIO * math.dist(tip, fc) or not path_clear(tip, tc, bx, t)                     or any(math.dist(tip, slot_xy(k, n, r)) <= math.dist(tip, fc) for k in range(n) if k != f):
                 continue
             u = unit(tip, tc)
             tail = (tip[0] - length * u[0], tip[1] - length * u[1])
@@ -195,7 +212,8 @@ def build(b, names, side, p, obj_dir):
     elif pos == "online":
         tail, aim = pose_online(n, r, t, L, DIST_GAPS[p["gap"]], half[t])
     elif pos in ("beside_nb", "beside_far"):
-        cands = [nb] if pos == "beside_nb" else [(t + side * k) % n for k in (n // 2 - 1, n // 2 - 2, 2)]
+        cands = [nb] if pos == "beside_nb" else [(t + sd * k) % n for k in (n // 2 - 1, n // 2 - 2)
+                                                  for sd in (side, -side)]
         for f in cands:
             pose = pose_beside(n, r, t, f, L, half, bx)
             if pose is not None:
@@ -217,6 +235,8 @@ def build(b, names, side, p, obj_dir):
                 return None, f"arrow overlaps slot {k}"
         if not in_canvas(tail):
             return None, "tail off canvas"
+        if pos != "gap" and not path_clear(tip_of(tail, aim, L), slot_xy(t, n, r), bx, t):
+            return None, "line from tip to target crosses another object"
         layer = Image.new("RGBA", (S, S), (0, 0, 0, 0))
         draw_arrow(layer, tail, aim, L, ARROW_K, color=ARROW_COLOR)
         img.alpha_composite(layer)
@@ -250,9 +270,14 @@ def prompts(b, meta, seed):
 
 
 # ----------------------------------------------------------------------------- main
+def filter_conds(conds, only):
+    keep = {x for x in only.split(",") if x}
+    return [c for c in conds if not keep or c[2]["pos"] in keep]
+
+
 def render_only(args, pool):
     os.makedirs(args.out_dir, exist_ok=True)
-    conds = conditions()
+    conds = filter_conds(conditions(), args.only)
     fails = {}
     for b in range(args.base_start, args.base_end):
         names, side = base_scene(b, pool, args.seed)
@@ -279,6 +304,8 @@ def main():
     p.add_argument("--render_only", action="store_true")
     p.add_argument("--out_dir", default="", help="--render_only: where to write images")
     p.add_argument("--save_images", type=int, default=2, help="base scenes whose images are saved")
+    p.add_argument("--only", default="", help="comma-separated position filter, e.g. beside_nb,beside_far")
+    p.add_argument("--tag", default="", help="output file infix, e.g. _gen2beside")
     args = p.parse_args()
     pool = G.pool(args.obj_dir)
     if args.render_only:
@@ -290,16 +317,16 @@ def main():
     letter_ids = {L: vlm.answer_ids(L) for L in LETTERS}
     od = os.path.join(args.out, args.model.replace("/", "_"), "ring")
     os.makedirs(od, exist_ok=True)
-    path = os.path.join(od, f"rows_{args.base_start:03d}_{args.base_end:03d}.jsonl")
+    path = os.path.join(od, f"rows{args.tag}_{args.base_start:03d}_{args.base_end:03d}.jsonl")
     done = set()
     if os.path.exists(path):
         with open(path) as fh:
             for line in fh:
                 r = json.loads(line)
                 done.add((r["base"], r["cid"], r["format"], r["rot"]))
-    img_dir = os.path.join(od, "examples")
+    img_dir = os.path.join(od, "examples" + args.tag)
     os.makedirs(img_dir, exist_ok=True)
-    conds = conditions()
+    conds = filter_conds(conditions(), args.only)
     from tqdm import tqdm
     with open(path, "a") as fh:
         for b in tqdm(range(args.base_start, args.base_end), desc="ring"):
@@ -307,7 +334,7 @@ def main():
             for cid, exps, cp in conds:
                 img, meta = build(b, names, side, cp, args.obj_dir)
                 if img is None:
-                    fh.write(json.dumps({"base": b, "cid": cid, "format": "skip", "rot": 0, "reason": meta}) + "\n")
+                    fh.write(json.dumps({"base": b, "cid": cid, "format": "skip", "rot": 0, "reason": meta, "gen": GEN}) + "\n")
                     continue
                 if b < args.save_images:
                     img.save(os.path.join(img_dir, f"b{b:03d}_{cid}.png"))
@@ -320,7 +347,7 @@ def main():
                         lg = vlm.model(**enc.inputs, use_cache=False, logits_to_keep=1).logits[0, -1].float()
                     lp = torch.log_softmax(lg, -1)
                     scores = [float(torch.logsumexp(lp[letter_ids[LETTERS[i]]], 0)) for i in range(len(slots))]
-                    row = {"base": b, "cid": cid, "exps": exps, **cp, "format": fmt, "rot": rot, "slots": slots,
+                    row = {"base": b, "cid": cid, "gen": GEN, "exps": exps, **cp, "format": fmt, "rot": rot, "slots": slots,
                            "options": [meta["names"][s] for s in slots], "logp": [round(x, 4) for x in scores],
                            "pick_slot": slots[int(np.argmax(scores))],
                            "target_slot": meta["target_slot"], "neighbour_slot": meta["neighbour_slot"],

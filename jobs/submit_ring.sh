@@ -3,6 +3,7 @@
 #   MODE=render bash jobs/submit_ring.sh   # CPU check: renders base scenes 0-39, saves images of 0-1, no model
 #   MODE=pilot  bash jobs/submit_ring.sh   # base scenes 0-19, one GPU job
 #   MODE=full   bash jobs/submit_ring.sh   # base scenes 0-299 in chunks of CHUNK (default 50)
+#   MODE=rerun START=250 END=300 ONLY=centre,online,none,gap bash jobs/submit_ring.sh   # resume one chunk
 #   MODE=beside bash jobs/submit_ring.sh   # gen 3 re-run of the 6 beside conditions, 3 jobs of 100 base scenes
 # Env: OUT (results_ring), OBJ (Kang renders), MODEL (qwen3vl-8b), CHUNK, H_RT (03:00:00), QSUB_EXTRA (appended).
 # Resources are passed explicitly (the SCC copy of scc_experiment.qsub has no #$ header).
@@ -34,5 +35,7 @@ case $MODE in
   beside) for s in 0 100 200; do   # gen 3: re-run only the 6 beside conditions
             sub "r13_beside3_${s}" --obj_dir "$OBJ" --base_start "$s" --base_end $((s + 100)) --save_images 2                 --only beside_nb,beside_far --tag _gen3beside
           done ;;
-  *) echo "MODE must be render, pilot, full or beside"; exit 1 ;;
+  rerun) # one chunk, resuming its rows file: START, END, optional ONLY (position filter)
+          sub "r13_ring_${START}_rerun" --obj_dir "$OBJ" --base_start "$START" --base_end "$END" --save_images 0               ${ONLY:+--only $ONLY} ;;
+  *) echo "MODE must be render, pilot, full, beside or rerun"; exit 1 ;;
 esac

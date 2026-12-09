@@ -144,10 +144,13 @@ def main():
                 else:
                     rows.append(r)
     # newest generator version wins per condition (gen 2 re-ran the beside conditions with a clear tip->target line)
+    # Only the beside poses differ between generator versions (the other 15 conditions render identical images in
+    # gen 1-3), so the version filter applies to beside conditions only.
     newest = defaultdict(int)
     for r in rows:
-        newest[r["cid"]] = max(newest[r["cid"]], r.get("gen", 1))
-    rows = [r for r in rows if r.get("gen", 1) == newest[r["cid"]]]
+        if "beside" in r["cid"]:
+            newest[r["cid"]] = max(newest[r["cid"]], r.get("gen", 1))
+    rows = [r for r in rows if "beside" not in r["cid"] or r.get("gen", 1) == newest[r["cid"]]]
     seen, uniq = set(), []
     for r in rows:  # pilot and full chunks may overlap
         k = (r["base"], r["cid"], r["format"], r["rot"])

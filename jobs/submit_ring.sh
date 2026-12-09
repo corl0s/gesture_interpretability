@@ -32,7 +32,7 @@ case $MODE in
             sub "r13_ring_${s}" --obj_dir "$OBJ" --base_start "$s" --base_end "$e" --save_images 0
           done ;;
   beside) for s in 0 100 200; do   # gen 3: re-run only the 6 beside conditions
-            sub "r13_beside_${s}" --obj_dir "$OBJ" --base_start "$s" --base_end $((s + 100)) --save_images 2                 --only beside_nb,beside_far --tag _gen3beside
+            sub "r13_beside3_${s}" --obj_dir "$OBJ" --base_start "$s" --base_end $((s + 100)) --save_images 2                 --only beside_nb,beside_far --tag _gen3beside
           done ;;
   *) echo "MODE must be render, pilot, full or beside"; exit 1 ;;
 esac

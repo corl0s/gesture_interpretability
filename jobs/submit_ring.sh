@@ -3,13 +3,16 @@
 #   MODE=render bash jobs/submit_ring.sh   # CPU check: renders base scenes 0-39, saves images of 0-1, no model
 #   MODE=pilot  bash jobs/submit_ring.sh   # base scenes 0-19, one GPU job
 #   MODE=full   bash jobs/submit_ring.sh   # base scenes 0-299 in chunks of CHUNK (default 50)
-# Env: OUT (results_ring), OBJ (Kang renders), MODEL (qwen3vl-8b), CHUNK, QSUB_EXTRA.
+# Env: OUT (results_ring), OBJ (Kang renders), MODEL (qwen3vl-8b), CHUNK, H_RT (03:00:00), QSUB_EXTRA (appended).
+# Resources are passed explicitly (the SCC copy of scc_experiment.qsub has no #$ header).
 set -e
 MODE=${MODE:-pilot}
 OUT=${OUT:-results_ring}
 OBJ=${OBJ:-/projectnb/bu-mlb/vishnuav/deixis/data/kang/objects}
 MODEL=${MODEL:-qwen3vl-8b}
 CHUNK=${CHUNK:-50}
+H_RT=${H_RT:-03:00:00}
+RES="-P mlresearch -pe omp 4 -l gpu_compute_capability=8.0,gpu_type=L40S,gpu_memory=44G,gpus=1,h_rt=$H_RT -j y"
 Q=jobs/scc_experiment.qsub
 [ -f "$OBJ/backpack.png" ] || { echo "Kang objects missing in $OBJ"; exit 1; }
 mkdir -p logs/env
@@ -17,7 +20,7 @@ sub() {  # name, args...
   local name=$1; shift
   local envf="$PWD/logs/env/$name.env"
   printf 'STEP=%q\nMODEL=%q\nOUT=%q\nARGS=%q\n' r13_ring "$MODEL" "$OUT" "$*" > "$envf"
-  qsub -terse -p 0 -N "$name" ${QSUB_EXTRA:-} -v ENVFILE="$envf",STEP=r13_ring,MODEL="$MODEL",OUT="$OUT" $Q
+  qsub -terse -p 0 -N "$name" $RES -o "logs/$name.\$JOB_ID.log" ${QSUB_EXTRA:-} -v ENVFILE="$envf",STEP=r13_ring,MODEL="$MODEL",OUT="$OUT" $Q
 }
 case $MODE in
   render) python experiments/r13_ring.py --obj_dir "$OBJ" --render_only --out_dir "$OUT/render_check" \

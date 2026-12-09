@@ -133,14 +133,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--ring_dir", required=True, help="results_ring/<model>/ring")
     args = ap.parse_args()
-    rows, skips = [], defaultdict(int)
+    rows, skips, skip_rows = [], defaultdict(int), []
     for f in sorted(glob.glob(os.path.join(args.ring_dir, "rows_*.jsonl"))):
         with open(f) as fh:
             for line in fh:
                 r = json.loads(line)
                 if r["format"] == "skip":
-                    if r.get("gen", 1) >= 2:
-                        skips[r["cid"]] += 1
+                    skip_rows.append(r)
                 else:
                     rows.append(r)
     # newest generator version wins per condition (gen 2 re-ran the beside conditions with a clear tip->target line)
@@ -151,6 +150,9 @@ def main():
         if "beside" in r["cid"]:
             newest[r["cid"]] = max(newest[r["cid"]], r.get("gen", 1))
     rows = [r for r in rows if "beside" not in r["cid"] or r.get("gen", 1) == newest[r["cid"]]]
+    for k in {(r["base"], r["cid"]) for r in skip_rows
+              if "beside" in r["cid"] and r.get("gen", 1) == newest[r["cid"]]}:   # newest generator only
+        skips[k[1]] += 1
     seen, uniq = set(), []
     for r in rows:  # pilot and full chunks may overlap
         k = (r["base"], r["cid"], r["format"], r["rot"])

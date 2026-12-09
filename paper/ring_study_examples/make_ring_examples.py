@@ -49,9 +49,20 @@ def load_objects():
     return out
 
 
+RAD = [R]
+
+
 def pos(k, n):
     a = -math.pi / 2 + 2 * math.pi * k / n
-    return (S / 2 + R * math.cos(a), S / 2 + R * math.sin(a))
+    return (S / 2 + RAD[0] * math.cos(a), S / 2 + RAD[0] * math.sin(a))
+
+
+def with_radius(r, fn):
+    RAD[0] = r
+    try:
+        return fn()
+    finally:
+        RAD[0] = R
 
 
 def arrow(d, tail, tip, color=WHITE, w=7):
@@ -146,6 +157,12 @@ def main():
             ("Long arrow", scene(objs, 8, T, *centre(8, T, L=170))),
         ]),
     ]
+    rows.append(("E. Circle size (same arrow, same objects)", [
+        ("Small circle", with_radius(110, lambda: scene(objs, 8, T, *centre(8, T)))),
+        ("Medium circle", with_radius(160, lambda: scene(objs, 8, T, *centre(8, T)))),
+        ("Big circle", with_radius(212, lambda: scene(objs, 8, T, *centre(8, T)))),
+        ("Big circle, tip beside the bell", with_radius(212, lambda: scene(objs, 8, T, *beside(8, T, 0, L=75), foil=0))),
+    ]))
     # controls
     gap = along(pos(1, 8), pos(2, 8), 0.5)
     c = (S / 2, S / 2)
